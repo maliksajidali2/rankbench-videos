@@ -1,7 +1,7 @@
 # Turn a scenes JSON plus one narration WAV per scene into a HyperFrames
 # composition (film/index.html), a voice track and subtitles.
 # Usage: python build.py STEM.json [portrait]
-import json,sys,wave,html,re
+import json,sys,wave,html,re,os
 from pathlib import Path
 import numpy as np
 
@@ -9,6 +9,8 @@ LEAD=0.35   # silence before each line
 TAIL=0.75   # breathing room after each line
 OUTRO=7.0
 CHAPTERS=['The problem','Diagnosis','The fix','Check it worked']
+V2=os.getenv('RB_STYLE')=='v2'   # new motion style (cold open, write-on, chapter transitions, spotlight, tip, sound effects), same as Tech4U
+if V2:import style2 as S2
 
 def esc(t):return html.escape(str(t),quote=True)
 
@@ -40,8 +42,9 @@ def chunks(words,n=7):
  return out
 
 # ---------- scene visuals ----------
-def v_hook(s):return f'<div class="hook-big a">{esc(s.get("big") or s["title"])}</div>'
-def v_point(s):return f'<div class="card point"><div class="q a">“</div><div class="pt a">{esc(s.get("phrase") or s["title"])}</div></div>'
+def v_hook(s):return f'<div class="hook-big">{S2.write_on(s.get("big") or s["title"])}</div>' if V2 else f'<div class="hook-big a">{esc(s.get("big") or s["title"])}</div>'
+def v_point(s):return f'<div class="card point"><div class="q a">“</div><div class="pt">{S2.write_on(s.get("phrase") or s["title"])}</div></div>' if V2 else f'<div class="card point"><div class="q a">“</div><div class="pt a">{esc(s.get("phrase") or s["title"])}</div></div>'
+RING='<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="45" pathLength="1"/></svg>'
 def v_stat(s):return f'<div class="card stat"><div class="num pop">{esc(s.get("value","!"))}</div><div class="lbl a">{esc(s.get("label",""))}</div></div>'
 def v_list(s):
  done=s.get('done')
@@ -54,8 +57,8 @@ def v_steps(s):
 def v_compare(s):
  bad=s.get('bad','right')
  def side(k):
-  b='bad' if k==bad else 'good'
-  return f'<div class="side {b} a"><div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div><div class="mark pop">{"✕" if b=="bad" else "✓"}</div></div>'
+  b='bad' if k==bad else 'good';sp=' spot' if V2 and b=='good' and bad in ('left','right') else ''
+  return f'<div class="side {b}{sp} a">{RING if sp else ""}<div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div><div class="mark pop">{"✕" if b=="bad" else "✓"}</div></div>'
  return f'<div class="compare">{side("left")}<div class="vs a">vs</div>{side("right")}</div>'
 def v_split(s):
  sides=''.join(f'<div class="side neutral a"><div class="sv">{esc(s.get(k,""))}</div><div class="half"><span class="fill grow"></span></div></div>' for k in ('left','right'))
@@ -80,7 +83,8 @@ def v_table(s):
  return f'<div class="card"><table><tr class="a">{"".join(f"<th>{esc(c)}</th>" for c in cols)}</tr>{body}</table></div>'
 def v_bars(s):
  vals=[float(v) for v in s.get('values',[])][:6];labs=s.get('labels',[])[:6];m=max(vals or [1])
- bars=''.join(f'<div class="bcol"><div class="b grow" style="height:{max(4,v/m*100):.0f}%"></div><div class="bl">{esc(labs[i] if i<len(labs) else "")}</div></div>' for i,v in enumerate(vals))
+ best=max(vals) if vals else None
+ bars=''.join(f'<div class="bcol{" spot" if V2 and v==best else ""}">{RING if V2 and v==best else ""}<div class="b grow" style="height:{max(4,v/m*100):.0f}%"></div><div class="bl">{esc(labs[i] if i<len(labs) else "")}</div></div>' for i,v in enumerate(vals))
  return f'<div class="card bars"><div class="bt a">{esc(s.get("label",""))}</div><div class="bw">{bars}</div></div>'
 def v_quote(s):return f'<div class="card quote"><div class="stars a">★★☆☆☆</div><div class="qt a">“{esc(s.get("text",""))}”</div><div class="who a">{esc(s.get("who",""))}</div></div>'
 def v_timeline(s):
@@ -107,8 +111,10 @@ def build(src,portrait=False,pick=None,out=None):
  W,H=(1080,1920) if portrait else (1920,1080)
  film=Path(__file__).parent/'film'
  # timings
- t=0.0;timing=[]
+ def chap_of(i):return sc[i].get('chapter') or (CHAPTERS[min(3,idx[i]*4//len(d['scenes']))] if i else '')
+ t=S2.COLD if V2 else 0.0;timing=[];gaps=[]
  for i,s in enumerate(sc):
+  if V2 and not portrait and i>=2 and chap_of(i)!=chap_of(i-1) and chap_of(i-1) in CHAPTERS and chap_of(i) in CHAPTERS:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S2.CHAPTER
   L=wav_len(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))
   dur=LEAD+L+TAIL+(0.6 if i==0 else 0)
   timing.append((t,dur,L));t+=dur
@@ -123,14 +129,24 @@ def build(src,portrait=False,pick=None,out=None):
  # html
  body=[];js=[];srt=[];n=len(sc)
  def stamp(x):return f'{int(x//3600):02}:{int(x%3600//60):02}:{int(x%60):02},{int(x*1000%1000):03}'
+ fx=[]
+ if V2:
+  b,j,f=S2.cold_open(d,next((x.get('big') for x in sc if x.get('kind')=='hook'),''));body.append(b);js+=j;fx+=f
+  for g,(gs,pa,nx) in enumerate(gaps):
+   b,j,f=S2.chapter(g,gs,CHAPTERS,pa,nx);body.append(b);js+=j;fx+=f
+  tip=d.get('tip') or next((str(x['items'][0]) for x in sc if x.get('kind') in ('steps','list') and x.get('items')),'')
+  if tip and not portrait and n>4:
+   ti=min(range(1,n-2),key=lambda k:abs(k-n*.45)+(9 if sc[k].get('kind') in ('hook',) else 0))
+   b,j,f=S2.tip_badge(tip[:80],timing[ti][0]+1.0);body.append(b);js+=j;fx+=f
  for i,s in enumerate(sc):
   st,dur,L=timing[i];kind=s.get('kind') if s.get('kind') in KINDS else 'point'
-  chap=s.get('chapter') or (CHAPTERS[min(3,idx[i]*4//len(d['scenes']))] if i else '')  # a scenes file may name its own chapter labels
+  chap=chap_of(i)  # a scenes file may name its own chapter labels
   vis=KINDS[kind](s)
   head='' if kind=='hook' else f'<div class="chap a">{idx[i]:02} · {esc(chap)}</div><h1 class="title a">{esc(s["title"])}</h1>'
   body.append(f'<section id="s{i}" class="clip scene k-{kind}" data-start="{st:.3f}" data-duration="{dur:.3f}" data-track-index="1">{head}<div class="vis">{vis}</div>'
    +(f'<div class="hook-topic a">{esc(d["topic"])} <b>· 5-minute guide</b></div>' if kind=='hook' else '')+'</section>')
   js.append(f'scene("#s{i}",{st:.3f},{dur:.3f});')
+  if V2 and S2.spot_class(kind,s):j,f=S2.spotlight(i,st,dur);js+=j;fx+=f
   # captions
   wt=words_timed(s['line'],st+LEAD,L)
   for c in chunks(wt):
@@ -143,6 +159,9 @@ def build(src,portrait=False,pick=None,out=None):
    for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
  body.append(f'<section id="outro" class="clip scene outro" data-start="{t:.3f}" data-duration="{OUTRO}" data-track-index="1"><img class="logo pop" src="assets/logo.png"><div class="brand a">RankBench</div><div class="url a">therankbench.com</div><div class="sub a"><span class="yt">▶ Subscribe</span><span class="fb">Follow</span></div><div class="tag a">Free SEO tools · A new 5-minute guide every day</div></section>')
  js.append(f'outro({t:.3f});')
+ if V2:
+  fx+=[(t,'whoosh'),(t+.25,'impact'),(t+1.1,'ding')]+[(t+2.6+.7*k,'tick') for k in range(3)]
+  print('sound effects:',S2.write_sfx(src.with_name(tag+'.sfx.wav'),fx,total))
  page=(Path(__file__).parent/'film-template.html').read_text()
  cuts=json.dumps([{'t':round(timing[i][0],3),'d':round(timing[i][1],3),'k':s.get('kind','point')} for i,s in enumerate(sc)])
  page=(page.replace('%CUTS%',cuts).replace('%OUTRO%',f'{t:.3f}').replace('%W%',str(W)).replace('%H%',str(H)).replace('%TOTAL%',f'{total:.3f}')

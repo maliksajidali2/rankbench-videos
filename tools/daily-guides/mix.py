@@ -19,7 +19,9 @@ g=(f"[1:a]aresample=48000,highpass=f=70,acompressor=threshold=0.1:ratio=2.5:atta
    f"[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration={T:.3f},volume={-27-l:.2f}dB,afade=in:d=1.5,afade=out:st={T-4:.3f}:d=4[m];"
    f"[m][ctrl]sidechaincompress=threshold=0.03:ratio=3:attack=40:release=600[mus];"
    f"[v][mus]amix=inputs=2:normalize=0:duration=longest,atrim=duration={T:.3f},loudnorm=I=-15:TP=-1.5:LRA=9[a]")
-ff('-i',body,'-i',stem+'.voice.wav','-stream_loop','-1','-i',src,'-filter_complex',g,'-map','0:v','-map','[a]',
+sfx=Path(stem+'.sfx.wav').exists()   # new style: synthesised sound effects track
+if sfx:g=g.replace('[v][mus]amix=inputs=2','[3:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.55[fx];[v][mus][fx]amix=inputs=3')
+ff('-i',body,'-i',stem+'.voice.wav','-stream_loop','-1','-i',src,*(['-i',stem+'.sfx.wav'] if sfx else []),'-filter_complex',g,'-map','0:v','-map','[a]',
    '-c:v','copy','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-shortest',stem+'.mp4')
 assert abs(dur(stem+'.mp4')-T)<0.3
 print(stem+'.mp4',round(T,1),'s')

@@ -21,6 +21,8 @@ jobs:
   remake:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      RB_STYLE: v2   # new motion style (same as Tech4U); set to "" for the old look
     defaults:
       run:
         working-directory: tools/daily-guides
