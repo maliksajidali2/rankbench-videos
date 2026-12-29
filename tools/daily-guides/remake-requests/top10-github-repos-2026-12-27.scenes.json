@@ -1,0 +1,269 @@
+{
+ "topic": "Top 10 GitHub Repos Right Now",
+ "case": "builders and creators",
+ "caption": "Top 10 GitHub Repos Right Now | The 10 most-starred new GitHub projects of the last two months, counted down.\n\nStar counts checked on GitHub on 27 December 2026. Always read the licence and code before you install anything.\nSubscribe for a new guide every day.\nhttps://therankbench.com/\n#GitHub #OpenSource #AI #RankBench",
+ "scenes": [
+  {
+   "title": "56,000 stars in eight weeks",
+   "kind": "hook",
+   "big": "56,000 stars. Eight weeks.",
+   "line": "One GitHub project just hit fifty-six thousand stars in under two months. By the end, you'll know the ten new repos everyone is starring, and which ones are worth your time."
+  },
+  {
+   "title": "How we ranked them",
+   "kind": "steps",
+   "items": [
+    "Created since late October",
+    "Sorted by stars",
+    "Checked today"
+   ],
+   "line": "Here's how this list works. We took every repository created on GitHub since late October, sorted them by stars, and checked the numbers today, the twenty-seventh of December.",
+   "chapter": "How we ranked them"
+  },
+  {
+   "title": "Number 10: Tailremote",
+   "kind": "stat",
+   "value": "17.9K",
+   "label": "stars for Tailremote",
+   "line": "Number ten is Tailremote, with almost eighteen thousand stars. It calls itself the fastest remote desktop, and its host app is only half a megabyte.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Remote desktop, tiny host",
+   "kind": "list",
+   "items": [
+    "macOS, Windows, Linux",
+    "Ultra-low latency",
+    "Over Tailscale or LAN"
+   ],
+   "line": "It runs on Mac, Windows and Linux, focuses on very low delay, and connects over Tailscale or your local network. It uses the AGPL licence.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 9: Phonebox",
+   "kind": "stat",
+   "value": "20.1K",
+   "label": "stars for Phonebox",
+   "line": "Number nine is Phonebox, with just over twenty thousand stars. It turns an old Android phone into a touch control panel for your computer.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "An old phone, reborn",
+   "kind": "compare",
+   "left_label": "Before",
+   "left": "Phone in a drawer",
+   "right_label": "After",
+   "right": "Desk control deck",
+   "bad": "left",
+   "line": "Instead of sitting in a drawer, the phone becomes a desk panel with over a hundred and sixty widgets for PC stats, media and smart home. No root, no account and no cloud.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 8: iDroid",
+   "kind": "stat",
+   "value": "21.8K",
+   "label": "stars for iDroid",
+   "line": "Number eight is iDroid, with nearly twenty-two thousand stars. Its goal is bold: run unmodified iOS on an Android phone, inside an ordinary app.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Big claim, check it yourself",
+   "kind": "split",
+   "left": "No root",
+   "right": "No emulation",
+   "label": "What the project says",
+   "line": "The project says it needs no root and no emulation. That's a big claim, so treat it as experimental and read the issues before you try it on a phone you rely on.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 7: REA Video",
+   "kind": "stat",
+   "value": "22.2K",
+   "label": "stars for REA Video",
+   "line": "Number seven is REA Video, with over twenty-two thousand stars. It's built for video makers: it breaks any video down shot by shot.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Shot by shot",
+   "kind": "list",
+   "items": [
+    "Filmed or AI-made?",
+    "Coded animation?",
+    "How to remake it"
+   ],
+   "line": "For each shot it tells you whether it was filmed, AI-generated or made with code, then explains how to remake it. The results come out in a simple text format called VIDEO dot MD.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 6: DeepSeek superagent",
+   "kind": "stat",
+   "value": "25.8K",
+   "label": "stars for DeepSeek's agent prototype",
+   "line": "Number six comes from DeepSeek: an agent prototype with almost twenty-six thousand stars. DeepSeek describes it simply as a step towards a more autonomous agent system.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "A prototype, not a product",
+   "kind": "point",
+   "phrase": "Great to study, early to depend on",
+   "line": "It's a research prototype under the MIT licence, so it's great for learning how agent systems are built, but it's early to depend on for real work.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 5: Arke",
+   "kind": "stat",
+   "value": "28.3K",
+   "label": "stars for Arke",
+   "line": "Number five is Arke, with over twenty-eight thousand stars. It's a file explorer for Windows that promises never to make you wait.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Why people want it",
+   "kind": "bars",
+   "label": "Stars in thousands",
+   "labels": [
+    "Tailremote",
+    "Phonebox",
+    "iDroid",
+    "REA Video",
+    "Arke"
+   ],
+   "values": [
+    17.9,
+    20.1,
+    21.8,
+    22.2,
+    28.3
+   ],
+   "line": "Arke is written in Rust with the GPUI toolkit, and it pulls ahead of everything we've seen so far. Fast everyday tools clearly strike a nerve.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 4: Unslop",
+   "kind": "stat",
+   "value": "34.2K",
+   "label": "stars for Unslop",
+   "line": "Number four is Unslop, with over thirty-four thousand stars. It's a Claude skill that turns rushed, AI-looking interfaces into properly designed ones.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "From generic to designed",
+   "kind": "compare",
+   "left_label": "Vibecoded UI",
+   "left": "Looks AI-made",
+   "right_label": "With Unslop",
+   "right": "Looks designed",
+   "bad": "left",
+   "line": "If your site or app looks like every other AI-built page, this is the kind of tool that helps it look like a designer touched it.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 3: Sculta",
+   "kind": "stat",
+   "value": "39.9K",
+   "label": "stars for Sculta",
+   "line": "Number three is Sculta, with almost forty thousand stars. It's a three-D modelling engine for AI agents, in just one point two megabytes of Rust.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Blender, without the window",
+   "kind": "list",
+   "items": [
+    "Solid B-rep modelling",
+    "Command line tool",
+    "MCP server for agents"
+   ],
+   "line": "Think of it as an independent alternative to running Blender without a screen. It does solid modelling, has a command line tool, and includes an MCP server so AI agents can use it.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 2: Freefall",
+   "kind": "stat",
+   "value": "45K",
+   "label": "stars for Freefall",
+   "line": "Number two is Freefall, with about forty-five thousand stars, and it only appeared in mid December. You talk, and it clicks for you.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Voice plus screen agent",
+   "kind": "steps",
+   "items": [
+    "You say it",
+    "It sees the screen",
+    "It clicks"
+   ],
+   "line": "It's a voice and screen agent for the Mac that works with any AI model, released under the MIT licence.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Number 1: Craft Anything",
+   "kind": "stat",
+   "value": "56.3K",
+   "label": "stars for Craft Anything",
+   "line": "And number one is Craft Anything, with over fifty-six thousand stars and nearly eleven thousand forks.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "Understand, then build",
+   "kind": "point",
+   "phrase": "Understand any software. Craft your own.",
+   "line": "Its promise is simple: understand how any piece of software works, then craft your own. It's written in Rust and released under the Apache licence.",
+   "chapter": "Countdown"
+  },
+  {
+   "title": "The full top ten",
+   "kind": "table",
+   "cols": [
+    "Rank",
+    "Repo",
+    "Stars"
+   ],
+   "rows": [
+    [
+     "1",
+     "Craft Anything",
+     "56.3K"
+    ],
+    [
+     "2",
+     "Freefall",
+     "45K"
+    ],
+    [
+     "3",
+     "Sculta",
+     "39.9K"
+    ]
+   ],
+   "line": "So the top three are Craft Anything, Freefall and Sculta. Every repo in this video is linked by name, so you can search for it on GitHub.",
+   "chapter": "Recap"
+  },
+  {
+   "title": "Before you install",
+   "kind": "steps",
+   "items": [
+    "Read the licence",
+    "Skim the code",
+    "Check open issues"
+   ],
+   "line": "One rule before you install anything new: read the licence, skim the code, and check the open issues. Stars show interest, not safety.",
+   "chapter": "Safety tip"
+  },
+  {
+   "title": "Subscribe for more",
+   "kind": "point",
+   "phrase": "New guide every day",
+   "line": "If this saved you some digging, subscribe on YouTube and follow the page. There's a new RankBench guide every day.",
+   "chapter": "Daily guides"
+  }
+ ],
+ "reel": [
+  0,
+  20,
+  21,
+  18,
+  16,
+  23,
+  24
+ ]
+}

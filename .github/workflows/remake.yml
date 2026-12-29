@@ -1,0 +1,120 @@
+name: RankBench remake a video
+# Remake any video (any language) as an English RankBench guide in the house style.
+# 1. Put the source (audio is enough, e.g. a 32 kbps mp3) in tools/daily-guides/remake-requests/,
+#    or upload the video to a "remake-inbox" pre-release.
+# 2. Add a line with its file name to tools/daily-guides/remake-requests/queue.txt and push,
+#    or run this workflow by hand with the file name.
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: 'File name in remake-requests/ or in the remake-inbox release (a .scenes.json file is rendered as is)'
+        required: true
+  push:
+    paths: ['tools/daily-guides/remake-requests/queue.txt']
+permissions:
+  contents: write
+concurrency:
+  group: rankbench-remake-${{ inputs.asset || github.sha }}
+  cancel-in-progress: false
+jobs:
+  remake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: tools/daily-guides
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/daily-guides
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Get the source video and write the English script
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          ASSET: ${{ inputs.asset }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          [ -n "$ASSET" ] || ASSET=$(grep -v '^\s*$' remake-requests/queue.txt | tail -1)
+          echo "Remaking: $ASSET"
+          STEM="rankbench-remake-${{ github.run_number }}-1"
+          case "$ASSET" in *.scenes.json)
+            cp "remake-requests/$ASSET" "$STEM.json"
+            TOPIC=$(python -c "import json;print(json.load(open('$STEM.json'))['topic'])")
+            CASE=$(python -c "import json;print(json.load(open('$STEM.json'))['case'])")
+            printf '%s | A practical guide for %s.\n\nFollow the worked example and try the final check on your own website.\nhttps://therankbench.com/\n#SEO #RankBench' "$TOPIC" "$CASE" > "$STEM.caption"
+            python -c "import json,sys;c=json.load(open('$STEM.json')).get('caption');c and open('$STEM.caption','w').write(c)"
+            echo "approved scenes, no transcript" > "$STEM.source.txt"
+            printf 'STEM=%s\nTOPIC=%s\nMUSIC=Horizon\nDAYN=0\n' "$STEM" "$TOPIC" >> "$GITHUB_ENV"
+            exit 0;;
+          esac
+          if [ -f "remake-requests/$ASSET" ]; then cp "remake-requests/$ASSET" source.media
+          else gh release download remake-inbox -R "$GITHUB_REPOSITORY" -p "$ASSET" -O source.media; fi
+          python remake.py source.media "rankbench-remake-${{ github.run_number }}-1"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install CPU tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libfluidsynth3 fluid-soundfont-gm libseccomp2
+          python -m pip install --quiet numpy kokoro-onnx==0.6.1
+          npx -y hyperframes@0.10.46 --version
+          npx -y hyperframes@0.10.46 telemetry disable || true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/kokoro-v1.0.onnx
+            /tmp/voices-v1.0.bin
+          key: kokoro-v1-rankbench-7d5df8ec
+      - name: Narrate with George offline
+        run: |
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+            if [ ! -s "/tmp/$f" ]; then curl -fsSL --retry 3 "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f" -o "/tmp/$f"; fi
+          done
+          echo '7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5  /tmp/kokoro-v1.0.onnx' | sha256sum -c -
+          echo 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  /tmp/voices-v1.0.bin' | sha256sum -c -
+          OFFLINE=1 python -u voice.py "$STEM.json"
+      - name: Build scenes and render with HyperFrames
+        run: |
+          python build.py "$STEM.json"
+          ./render.sh "$PWD/$STEM.body.mp4"
+          ./render.sh "$PWD/cover.mp4" cover.html
+          ffmpeg -v error -y -ss 0.9 -i cover.mp4 -frames:v 1 -q:v 2 "$STEM.jpg"
+      - name: Mix voice and music
+        run: |
+          LEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$STEM.body.mp4")
+          python tracks.py "$MUSIC" "$LEN"
+          python mix.py "$STEM" "$STEM.body.mp4" "$MUSIC" "$DAYN"
+          mkdir -p deliver
+          cp "$STEM.mp4" "$STEM.srt" "$STEM.jpg" deliver/
+          cp "$STEM.caption" "deliver/$STEM.txt"
+          echo "### $TOPIC • $MUSIC • George • $(printf '%d:%02d' $(( ${LEN%.*}/60 )) $(( ${LEN%.*}%60 )))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Vertical reel cut for Instagram and Facebook Reels
+        continue-on-error: true
+        run: |
+          python build.py "$STEM.json" reel
+          ./render.sh "$PWD/$STEM-reel.body.mp4"
+          ./render.sh "$PWD/cover-reel.mp4" cover.html
+          ffmpeg -v error -y -ss 0.9 -i cover-reel.mp4 -frames:v 1 -q:v 2 "deliver/$STEM-reel.jpg"
+          python mix.py "$STEM-reel" "$STEM-reel.body.mp4" "$MUSIC" "$DAYN"
+          cp "$STEM-reel.mp4" deliver/
+      - name: Save for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$STEM.source.txt" deliver/ || true
+          gh release create "remake-${{ github.run_number }}" deliver/* -R "$GITHUB_REPOSITORY" --prerelease --latest=false --title "RankBench remake: $TOPIC" --notes "Remade in the RankBench house style. Includes the full guide, the vertical reel, thumbnails, subtitles, caption and the English transcript of the source."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remake-${{ github.run_number }}
+          path: tools/daily-guides/deliver/
+          retention-days: 7
