@@ -49,19 +49,22 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
             if len(batch) < 8: raise ValueError(f'only {len(batch)} usable scenes: ' + raw[:200].replace('\n', ' '))
             as_point = lambda x: {'kind': 'point', 'phrase': x['title'], 'title': x['title'], 'line': x['line']}
             seen, good, faults = {r['title'].lower() for r in rows} | {r['line'] for r in rows}, [], []
-            stars = any(r['kind'] == 'stat' and 'star' in str(r.get('label', '')).lower() for r in rows)
+            starry = lambda x: bool(re.search(r'\bstars?\b', json.dumps(x, ensure_ascii=False), re.I))
+            stars = any(starry(r) for r in rows)
             for x in batch:
                 x['title'] = x['title'][:60]
                 if x['kind'] in ('map', 'form', 'quote'): x = as_point(x)
-                if x['kind'] == 'stat':
-                    star = 'star' in str(x.get('label', '')).lower()
-                    if len(str(x.get('value', ''))) > 6 or (star and stars): x = as_point(x); faults.append('stat card')
-                    stars = stars or star
+                if starry(x):
+                    if stars: continue   # the star count is said once
+                    stars = True
+                if x['kind'] == 'stat' and len(str(x.get('value', ''))) > 6: x = as_point(x); faults.append('stat card')
                 bad = unsourced(x, p['facts'])
                 why = (f'numbers not in the fact sheet: {bad}' if bad else 'claims we tested it' if re.search(r"\b(we|I)('ve| have)? (tested|tried|installed|ran)\b", x['line'], re.I)
                        else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
                 if why: faults.append(f"{why}: {x['line'][:60]}"); continue
                 seen |= {x['title'].lower(), x['line']}; good.append(x)
+            vague = [x['title'] for x in good if re.search(r'\b(problem it solves|who built it|final|call to action|star count|key features|overview|step (one|two|three))\b', x['title'], re.I)]
+            if len(vague) > 1: faults += [f'vague title {t}' for t in vague]
             points = sum(1 for x in good if x['kind'] == 'point')
             if points > 4: faults.append(f'{points} plain scenes')
             if len(good) < 8 or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
@@ -83,7 +86,10 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
     if rows[0]['kind'] != 'hook': rows[0] = {'kind': 'hook', 'big': rows[0].get('phrase') or rows[0]['title'], 'title': rows[0]['title'], 'line': rows[0]['line']}
     for j, x in enumerate(rows):
         if j and x['kind'] == 'hook': rows[j] = {'kind': 'point', 'phrase': x.get('big') or x['title'], 'title': x['title'], 'line': x['line']}
-    return head, factcheck.check(rows, p['facts'], ask, tidy)
+    out = factcheck.check(rows, p['facts'], ask, tidy)
+    if 'subscribe' not in out[-1]['line'].lower():
+        out.append({'kind': 'point', 'phrase': 'A new AI tool, reviewed every day', 'title': 'Subscribe for more', 'line': 'Subscribe on YouTube and follow the page for more plain, honest reviews of AI tools and GitHub projects.'})
+    return head, out
 
 
 def make(day, i, ask, tidy, kinds_help):
