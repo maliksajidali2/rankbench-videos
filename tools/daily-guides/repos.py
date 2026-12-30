@@ -15,6 +15,8 @@ WANT = ['a new AI project: an agent, assistant, model runner, coding tool or cre
 # never review: money schemes, account or paywall bypass, scraping people, uncensored or adult tools
 AVOID = re.compile(r'\b(trad(?:e|er|ing)|crypto|usdc|wallet|betting|casino|uncensored|nsfw|adult|jailbreak\w*|crack(?:ed)?|bypass\w*|unlock\w*|pirat\w*|hack(?:ing)?|exploit\w*|cheat\w*|undetect\w*|scrap(?:e|er|ing)|spam|deepfake\w*|free api keys?)\b|解锁|破解', re.I)
 
+ADDON = re.compile(r'\b(skills?|mcp|plugins?|connectors?|extensions?)\b', re.I)
+
 
 def api(path):
     h = {'Accept': 'application/vnd.github+json', 'User-Agent': 'RankBench-videos'}
@@ -42,6 +44,7 @@ def found(slot):
         except urllib.error.HTTPError as e: print('search', t, e, file=sys.stderr); items = []
         for r in items:
             text = f"{r['full_name']} {r.get('description') or ''} {' '.join(r.get('topics') or [])}"
+            if bool(ADDON.search(text)) != (slot == 1): continue   # the two daily videos are made at the same time, so they never share a list
             if r['full_name'].lower() not in seen and r.get('description') and not AVOID.search(text): out[r['full_name']] = r
         time.sleep(1)
     return sorted(out.values(), key=lambda r: -r['stargazers_count'])[:30]
@@ -79,8 +82,8 @@ Return JSON only: {{"picks": [the 4 best full names exactly as written, best fir
         if len(text) < 1200 or len(re.findall(r'[A-Za-z]', text)) < len(text) * .5: continue
         lic = (r.get('license') or {}).get('spdx_id') or 'none stated'
         lic = 'custom licence, read it first' if lic == 'NOASSERTION' else lic
-        facts = (f"Project: {r['name']} by {r['owner']['login']}\nDescription: {r['description']}\nGitHub stars today: {r['stargazers_count']} ({short(r['stargazers_count'])})\n"
-                 f"Forks: {r['forks_count']}\nOpen issues: {r['open_issues_count']}\nCreated: {r['created_at'][:10]}\nMain language: {r.get('language') or 'not stated'}\nLicence: {lic}\nREADME:\n{text[:6500]}")
+        facts = (f"Project: {r['name']} by {r['owner']['login']}\nDescription: {r['description']}\nGitHub stars today: {short(r['stargazers_count'])}\n"
+                 f"Created: {r['created_at'][:10]}\nMain language: {r.get('language') or 'not stated'}\nLicence: {lic}\nREADME:\n{text[:6500]}")
         print('review:', r['full_name'], r['stargazers_count'], 'stars')
         return {'full': r['full_name'], 'name': r['name'], 'owner': r['owner']['login'], 'stars': short(r['stargazers_count']), 'lang': r.get('language') or '', 'licence': lic, 'facts': facts}
     raise RuntimeError('no project had a usable README')

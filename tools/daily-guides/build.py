@@ -45,7 +45,7 @@ def chunks(words,n=7):
 def v_hook(s):return f'<div class="hook-big">{S2.write_on(s.get("big") or s["title"])}</div>' if V2 else f'<div class="hook-big a">{esc(s.get("big") or s["title"])}</div>'
 def v_point(s):return f'<div class="card point"><div class="q a">“</div><div class="pt">{S2.write_on(s.get("phrase") or s["title"])}</div></div>' if V2 else f'<div class="card point"><div class="q a">“</div><div class="pt a">{esc(s.get("phrase") or s["title"])}</div></div>'
 RING='<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="45" pathLength="1"/></svg>'
-def v_stat(s):return f'<div class="card stat"><div class="num pop">{esc(s.get("value","!"))}</div><div class="lbl a">{esc(s.get("label",""))}</div></div>'
+def v_stat(s):return f'<div class="card stat"><div class="num pop"{" style=font-size:"+str(int(900/len(str(s.get("value","!")))))+"px" if len(str(s.get("value","!")))>4 else ""}>{esc(s.get("value","!"))}</div><div class="lbl a">{esc(s.get("label",""))}</div></div>'
 def v_list(s):
  done=s.get('done')
  li=''.join(f'<div class="li a"><span class="tick pop {"ok" if done else ""}">{"✓" if done else i+1}</span><span>{esc(x)}</span></div>' for i,x in enumerate(s.get('items',[])[:4]))
