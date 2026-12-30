@@ -38,6 +38,7 @@ Return JSON only: {{"problems": [{{"n": scene number, "why": short reason, "repl
             good = isinstance(r, dict) and r.get('title') and r.get('line') and 8 <= len(str(r['line']).split()) <= 40 and all(n in known or int(n) <= 12 for n in re.findall(r'\d+', json.dumps({k: v for k, v in r.items() if k not in ('kind', 'photo')}).encode().decode('unicode_escape', 'ignore').replace(',', '')))
             if good and (rnd == 1 or i in keep):
                 n = tidy(r)
+                if any(len(str(t).split()) > 6 for t in n.get('items') or []): n = {'kind': 'point', 'phrase': n['title'], 'title': n['title'], 'line': n['line']}   # corrected cards must still fit the screen
                 if i in keep and s['kind'] in ('hook', 'intro'): n = {**n, 'kind': s['kind'], 'big': n.get('big') or n.get('phrase') or n['title']}
                 if s['kind'] == 'verdict' and n['kind'] != 'verdict': n = {**s, 'line': n['line'], 'title': n['title']}
                 if s['kind'] != 'verdict' and n['kind'] == 'verdict': n = {'kind': 'point', 'phrase': n['title'], 'title': n['title'], 'line': n['line']}

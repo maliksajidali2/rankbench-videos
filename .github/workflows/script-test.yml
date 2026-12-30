@@ -1,8 +1,6 @@
 name: Script test
 on:
-  push:
-    branches: [claude/project-thread-oteq1y]
-    paths: ['tools/daily-guides/*.py']
+  workflow_dispatch:   # writes both scripts without rendering, to check them quickly
 permissions:
   contents: read
 jobs:

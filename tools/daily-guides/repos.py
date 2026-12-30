@@ -13,7 +13,7 @@ TOPICS = [['ai-agents', 'llm', 'claude-code', 'chatgpt', 'ai', 'generative-ai'],
 WANT = ['a new AI project: an agent, assistant, model runner, coding tool or creative tool',
         'a skill, plugin, connector or MCP server that adds something useful to Claude, ChatGPT, Codex, Cursor or Gemini']
 # never review: money schemes, account or paywall bypass, scraping people, uncensored or adult tools
-AVOID = re.compile(r'\b(trad(?:e|er|ing)|crypto|usdc|wallet|betting|casino|uncensored|nsfw|adult|jailbreak\w*|crack(?:ed)?|bypass\w*|unlock\w*|pirat\w*|hack(?:ing)?|exploit\w*|cheat\w*|undetect\w*|scrap(?:e|er|ing)|spam|deepfake\w*|free api keys?)\b|解锁|破解', re.I)
+AVOID = re.compile(r'\b(trad(?:e|er|ing)|crypto|usdc|wallet|betting|casino|uncensored|nsfw|adult|jailbreak\w*|crack(?:ed)?|bypass\w*|unlock\w*|pirat\w*|hack(?:ing)?|exploit\w*|cheat\w*|undetect\w*|scrap(?:e|er|ing)|spam|deepfake\w*|free api keys?)\b|f[\W_]*u?[\W_]*ck|sh[i*]t\b|解锁|破解', re.I)
 
 ADDON = re.compile(r'\b(skills?|mcp|plugins?|connectors?|extensions?)\b', re.I)
 
