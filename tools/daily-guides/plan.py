@@ -53,6 +53,11 @@ def shape(sc):
   sc['rows']=[listy(r) if not isinstance(r,list) else [str(c) for c in r] for r in (list(sc['rows'].values()) if isinstance(sc['rows'],dict) else sc['rows'] or [])]
 def tidy(x):
  def clean(t):return ' '.join(str(t).replace('|',' ').split())
+ x=dict(x)   # some models nest the layout fields: {"kind":"list","fields":{"items":[...]}}
+ for key in ('fields','data','props','content','visual','layout','params'):
+  if isinstance(x.get(key),dict) and x.get('kind')!='form':x={**x.pop(key),**x}
+ if isinstance(x.get('kind'),dict):x={**x.pop('kind'),**x};x['kind']=x.get('kind') or x.get('type')
+ if isinstance(x.get(x.get('kind')) if isinstance(x.get('kind'),str) else None,dict):x={**x[x['kind']],**x}
  sc={k:v for k,v in x.items() if k in ('kind','big','phrase','value','label','items','done','steps','left_label','left','right_label','right','bad','query','results','wrong','fixed','cols','rows','labels','values','text','who','fields')}
  sc['title']=clean(x['title']);sc['line']=clean(x['line'])
  k=sc.get('kind')

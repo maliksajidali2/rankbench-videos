@@ -5,7 +5,7 @@ from pathlib import Path
 import factcheck, repos
 
 CHAPTERS = ['What it is', 'How it works', 'Good and bad', 'Who it is for']
-HEAD = ''', plus these keys: "title": YouTube title of 25 to 58 characters that a non-technical person would click: the benefit or the question first, using a name people know when it is true (for example "Run Claude Code From Your Phone for Free?" or "Can This Free App Control Your Mac by Voice?"), without the project name, hype words, colon or pipe, "summary": two plain sentences saying what the video covers, "thumb_big": a list of 2 short strings of at most 9 characters each that together read as one phrase saying what the viewer gets (good: ["CLAUDE IN","POCKET"], ["TALK TO","YOUR MAC"]; bad: ["MOBILE","AI"]), "thumb_top": who or what it is for in at most 20 characters, "thumb_tag": at most 18 characters such as "Free, but safe?", "tip": one practical tip of 6 to 12 words'''
+HEAD = ''', plus these keys: "title": YouTube title of 25 to 58 characters that a non-technical person would click: the benefit or the question first, using a name people know when it is true (for example "Run Claude Code From Your Phone for Free?" or "Can This Free App Control Your Mac by Voice?"), without the project name, hype words, colon or pipe, "summary": two plain sentences saying what the video covers, "thumb_big": a list of 2 short strings of at most 12 characters each that together read as one phrase of 3 to 5 words saying what the viewer gets or fears (good: ["LET IT USE","YOUR PHONE?"], ["TALK TO","YOUR MAC"]; bad: ["PHONE","AI"]), "thumb_top": who or what it is for in at most 20 characters, "thumb_tag": at most 18 characters such as "Free, but safe?", "tip": one practical tip of 6 to 12 words'''
 
 
 def numbers(t): return [re.sub(r'\.0+$', '', x.replace(',', '').rstrip('.')) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', str(t))]
@@ -21,7 +21,7 @@ def unsourced(x, facts):
 def write(p, ask, tidy, kinds_help):
     rows, head = [], {}
     for part in range(2):
-        job = ("Scene 1 is the hook, under 22 words: one concrete everyday thing this project lets the viewer do, or the question they would ask about it ("Would you let an app use your phone for you?"). Never start with "The most surprising thing" and never promise more than the fact sheet. No greeting. "
+        job = ("Scene 1 is the hook, under 22 words: one concrete everyday thing this project lets the viewer do, or the question they would ask about it ('Would you let an app use your phone for you?'). Never start with 'The most surprising thing' and never promise more than the fact sheet. No greeting. "
                "Then what it is, the problem it solves, who made it, and how it works step by step." if part == 0 else
                "Cover what is good about it, then honest limits and risks (setup effort, licence, permissions it needs, what the page does not say), who should try it, who should skip it, "
                "one clear verdict in our own words (worth trying, wait, or skip, and why), and the very last scene asks viewers to subscribe on YouTube and follow the page for more AI tool reviews.")
@@ -47,6 +47,8 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
                 bad = unsourced(x, p['facts'])
                 if bad: raise ValueError(f"numbers not in the fact sheet: {bad} in {x['line'][:80]}")
                 if re.search(r'\b(we|I)(\'ve| have)? (tested|tried|installed|ran)\b', x['line'], re.I): raise ValueError('claims we tested it')
+            plain = sum(1 for x in batch if x['kind'] == 'point' and x.get('phrase') == x['title'])
+            if plain > 2 or sum(1 for x in batch if x['kind'] == 'point') > 4: raise ValueError(f'{plain} scenes had no usable layout; first: ' + json.dumps(got['scenes'][1])[:300])
             seen = [x['title'].lower() for x in rows + batch]
             if len(set(seen)) < len(seen) - 1: raise ValueError('repeated scene titles')
             if sum(1 for x in rows + batch if x['kind'] == 'stat' and 'star' in str(x.get('label', '')).lower()) > 1: raise ValueError('star count shown twice')
@@ -57,6 +59,7 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
             big = got.get('thumb_big') or []
             h['thumb_big'] = [str(t).upper().strip() for t in (big.split('\n') if isinstance(big, str) else big)][:2]
             if not 12 <= len(h['title']) <= 62 or not h['summary']: raise ValueError('title or summary missing: ' + h['title'])
+            if len(' '.join(h['thumb_big']).split()) < 3 or any(len(t) > 13 for t in h['thumb_big']): raise ValueError(f"weak thumbnail words {h['thumb_big']}")
             bad = unsourced(h, p['facts'])
             if bad: raise ValueError(f'numbers not in the fact sheet: {bad} in the title or thumbnail')
             return batch, h
@@ -77,9 +80,9 @@ def make(day, i, ask, tidy, kinds_help):
     stem = f'rankbench-{day}-{i+1}'
     Path(stem + '.json').write_text(json.dumps({'topic': h['title'], 'case': 'people who use AI tools', 'strap': 'AI tool review', 'outro': 'AI tools and GitHub finds, reviewed',
                                                 'chapters': CHAPTERS, 'tip': h['tip'], 'reel': sorted({0, 1, 4, 7, len(scenes) - 8, len(scenes) - 3, len(scenes) - 1}), 'scenes': scenes}, indent=1))
-    big = [t[:11] for t in h['thumb_big'] if t] or ['WORTH IT?']
+    big = [t[:13] for t in h['thumb_big'] if t] or ['WORTH IT?']
     Path(stem + '.thumb.json').write_text(json.dumps([{
-        'id': stem, 'site': 'rankbench', 'top': (h['thumb_top'] or p['name'])[:24], 'big': '\n'.join(big), 'tag': (h['thumb_tag'] or 'Honest review')[:20], 'art': 'repo',
+        'id': stem, 'site': 'rankbench', 'top': h['thumb_top'] if 0 < len(h['thumb_top']) <= 24 else p['name'][:24], 'big': '\n'.join(big), 'tag': h['thumb_tag'] if 0 < len(h['thumb_tag']) <= 22 else 'Honest review', 'art': 'repo',
         'bg': ['blue', 'purple', 'teal', 'red', 'green', 'orange'][(n * 2 + i) % 6], 'repo': {k: p[k] for k in ('name', 'owner', 'stars', 'lang')}}]))
     Path(stem + '.caption').write_text(
         f"{h['title']} | {p['name']} review\n\n{h['summary']}\n\nProject: https://github.com/{p['full']}\n"

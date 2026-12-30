@@ -99,6 +99,7 @@ def main(src, out):
         b = p.chromium.launch(executable_path=next((x for x in ('/opt/pw-browsers/chromium', '/usr/bin/google-chrome') if Path(x).exists()), None)); g = b.new_page(viewport={'width': 1280, 'height': 720})
         for e in json.loads(Path(src).read_text()):
             g.set_content(page(e)); g.evaluate('document.fonts.ready')
+            g.evaluate('''()=>{const b=document.querySelector('.big'),r=document.createRange();r.selectNodeContents(b);let s=parseFloat(getComputedStyle(b).fontSize);while(s>60&&r.getBoundingClientRect().right>715){s-=3;b.style.fontSize=s+'px'}}''')
             over = g.evaluate('''()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return [r('.big').bottom>r('.tag').top-6, Math.max(...[...document.querySelectorAll('.top,.big')].map(x=>{const s=document.createRange();s.selectNodeContents(x);return s.getBoundingClientRect().right}))]}''')
             if over[0] or over[1] > 770: print('CHECK', e['id'], over)
             g.screenshot(path=str(out / f"{e['id']}.jpg"), type='jpeg', quality=90)
