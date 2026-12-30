@@ -2,7 +2,7 @@
 import json, os, re, time
 from datetime import date
 from pathlib import Path
-import repos
+import factcheck, repos
 
 CHAPTERS = ['What it is', 'How it works', 'Good and bad', 'Who it is for']
 HEAD = ''', plus these keys: "title": YouTube title of 25 to 58 characters that a non-technical person would click: the benefit or the question first, using a name people know when it is true (for example "Run Claude Code From Your Phone for Free?" or "Can This Free App Control Your Mac by Voice?"), without the project name, hype words, colon or pipe, "summary": two plain sentences saying what the video covers, "thumb_big": a list of 2 short strings of at most 9 characters each that together read as one phrase saying what the viewer gets (good: ["CLAUDE IN","POCKET"], ["TALK TO","YOUR MAC"]; bad: ["MOBILE","AI"]), "thumb_top": who or what it is for in at most 20 characters, "thumb_tag": at most 18 characters such as "Free, but safe?", "tip": one practical tip of 6 to 12 words'''
@@ -21,7 +21,7 @@ def unsourced(x, facts):
 def write(p, ask, tidy, kinds_help):
     rows, head = [], {}
     for part in range(2):
-        job = ("Scene 1 is the hook, under 22 words: the most surprising TRUE thing this project does, said to the viewer, then what they will know by the end. No greeting. "
+        job = ("Scene 1 is the hook, under 22 words: one concrete everyday thing this project lets the viewer do, or the question they would ask about it ("Would you let an app use your phone for you?"). Never start with "The most surprising thing" and never promise more than the fact sheet. No greeting. "
                "Then what it is, the problem it solves, who made it, and how it works step by step." if part == 0 else
                "Cover what is good about it, then honest limits and risks (setup effort, licence, permissions it needs, what the page does not say), who should try it, who should skip it, "
                "one clear verdict in our own words (worth trying, wait, or skip, and why), and the very last scene asks viewers to subscribe on YouTube and follow the page for more AI tool reviews.")
@@ -66,7 +66,7 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
     if rows[0]['kind'] != 'hook': rows[0] = {'kind': 'hook', 'big': rows[0].get('phrase') or rows[0]['title'], 'title': rows[0]['title'], 'line': rows[0]['line']}
     for j, x in enumerate(rows):
         if j and x['kind'] == 'hook': rows[j] = {'kind': 'point', 'phrase': x.get('big') or x['title'], 'title': x['title'], 'line': x['line']}
-    return head, rows
+    return head, factcheck.check(rows, p['facts'], ask, tidy)
 
 
 def make(day, i, ask, tidy, kinds_help):
@@ -76,7 +76,7 @@ def make(day, i, ask, tidy, kinds_help):
     n = (date.fromisoformat(day) - date(2026, 12, 13)).days
     stem = f'rankbench-{day}-{i+1}'
     Path(stem + '.json').write_text(json.dumps({'topic': h['title'], 'case': 'people who use AI tools', 'strap': 'AI tool review', 'outro': 'AI tools and GitHub finds, reviewed',
-                                                'chapters': CHAPTERS, 'tip': h['tip'], 'reel': [0, 1, 4, 7, 11, 16, 19], 'scenes': scenes}, indent=1))
+                                                'chapters': CHAPTERS, 'tip': h['tip'], 'reel': sorted({0, 1, 4, 7, len(scenes) - 8, len(scenes) - 3, len(scenes) - 1}), 'scenes': scenes}, indent=1))
     big = [t[:11] for t in h['thumb_big'] if t] or ['WORTH IT?']
     Path(stem + '.thumb.json').write_text(json.dumps([{
         'id': stem, 'site': 'rankbench', 'top': (h['thumb_top'] or p['name'])[:24], 'big': '\n'.join(big), 'tag': (h['thumb_tag'] or 'Honest review')[:20], 'art': 'repo',
