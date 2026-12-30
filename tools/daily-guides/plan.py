@@ -93,7 +93,7 @@ def generate(topic,case,angle,source=None):
 SOURCE: {source[:9000]}
 """ if source else '')
  for part in range(3):
-  prompt=src+f"""Write ten scenes for part {part+1} of a three-part, five-minute RankBench English video tutorial on {topic} for {case}. Focus on {angle}. Use one clearly fictional worked example throughout, with concrete made-up names, numbers and addresses. First part shows the problem and collects evidence. Second diagnoses the cause and demonstrates a fix. Last verifies the result, explains limitations, then gives one concrete action the viewer can do today, and the very last scene asks viewers to subscribe on YouTube and follow the page for a new guide every day. {"Scene 1 must be a scroll-stopping hook under 22 words: open with a surprising number, a bold claim or a pointed question about the viewer's problem, then promise what they will fix by the end. No welcome or greeting. " if part==0 else "No introduction or greeting. "}Build on these earlier scenes: {[r['line'] for r in rows[-3:]]}. Avoid generic filler, repeated points, guaranteed outcomes, invented studies, exact product UI that may change, URLs and Markdown. Never describe RankBench features, dashboards or reports; RankBench is only the channel name. Use plain conversational British English.
+  prompt=src+f"""Write ten scenes for part {part+1} of a three-part, five-minute RankBench English video tutorial on {topic} for {case}. Focus on {angle}. Use one clearly fictional worked example throughout, with concrete made-up names, numbers and addresses. First part shows the problem and collects evidence. Second diagnoses the cause and demonstrates a fix. Last verifies the result, explains limitations, then gives one concrete action the viewer can do today, and the very last scene asks viewers to subscribe on YouTube and follow the page for a new guide every day. {"Scene 1 must be a scroll-stopping hook under 22 words: open with a pointed question or a plain statement of the viewer's problem, never a statistic or percentage, then promise what they will fix by the end. No welcome or greeting. " if part==0 else "No introduction or greeting. "}Build on these earlier scenes: {[r['line'] for r in rows[-3:]]}. Avoid generic filler, repeated points, guaranteed outcomes, invented studies, exact product UI that may change, URLs and Markdown. Never describe RankBench features, dashboards or reports; RankBench is only the channel name. Use plain conversational British English.
 {KINDS_HELP}
 Return JSON only: an object with key scenes containing exactly ten objects, each with title (a specific 2 to 5 word phrase), line (one natural spoken passage of 18 to 26 words, no labels or formatting), kind, and that kind's fields."""
   def accept(raw):
@@ -120,7 +120,11 @@ def plan(day,i):
  if n==0:return ['Google Business Profile','Search Console CTR'][i],['a bakery','a laptop guide'][i],angle,i,music
  return topic,case,angle,style,music
 if __name__=='__main__':
- day=sys.argv[1];i=int(sys.argv[2]);topic,case,angle,style,music=plan(day,i)
+ day=sys.argv[1];i=int(sys.argv[2])
+ if os.getenv('FORMAT','review')=='review':   # owner, 2026-12-30: GitHub, Claude, ChatGPT, skill and connector reviews; FORMAT=seo brings the SEO guides back
+  import review
+  review.make(day,i,ask,tidy,KINDS_HELP);sys.exit()
+ topic,case,angle,style,music=plan(day,i)
  if os.getenv('HOT_TOPICS','1')!='0':  # user: make the videos on hot topics (news + most searched)
   import hot
   h=hot.pick(i,ask)
