@@ -25,7 +25,7 @@ def write(p, ask, tidy, kinds_help):
     for part in range(2):
         job = ("Scene 1 is the hook, under 22 words: one concrete everyday thing this project lets the viewer do, or the question they would ask about it ('Would you let an app use your phone for you?'). Never start with 'The most surprising thing' and never promise more than the fact sheet. No greeting. "
                "Then what it is, the problem it solves, who made it, and how it works step by step." if part == 0 else
-               "Cover what is good about it, then honest limits and risks (setup effort, licence, permissions it needs, what the page does not say), who should try it, who should skip it, "
+               "Cover what is good about it, then honest limits and risks (setup effort, licence, permissions it needs, what the page does not say), who should try it, who should skip it. Do NOT explain again what it is, how to install it or which systems it runs on: part 1 did that. Then "
                "one clear verdict in our own words (worth trying, wait, or skip, and why), and the very last scene asks viewers to subscribe on YouTube and follow the page for more AI tool reviews.")
         prompt = f"""Write ten scenes for part {part+1} of a two-part, three-minute RankBench video that reviews one GitHub project for ordinary people who use AI tools.
 {job}
@@ -53,7 +53,10 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
             seen, good, faults = {r['title'].lower() for r in rows} | {r['line'] for r in rows}, [], []
             starry = lambda x: bool(re.search(r'\bstars?\b', json.dumps(x, ensure_ascii=False), re.I))
             stars = any(starry(r) for r in rows)
+            told = {n for r in rows for n in numbers(r['line']) if len(n) > 2}   # figures part 1 already gave
             for x in batch:
+                mine = {n for n in numbers(x['line']) if len(n) > 2}
+                if part and mine and mine <= told: continue
                 x['title'] = x['title'][:60]
                 if x['kind'] in ('map', 'form', 'quote', 'search', 'timeline'): x = as_point(x)
                 if x['kind'] == 'compare': x['bad'] = 'none'
@@ -64,14 +67,14 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
                 if x['kind'] == 'stat' and len(str(x.get('value', ''))) > 6: x = as_point(x); faults.append('stat card')
                 bad = unsourced(x, p['facts'])
                 why = (f'numbers not in the fact sheet: {bad}' if bad else 'claims we tested it' if re.search(r"\b(we|I)('ve| have)? (tested|tried|installed|ran)\b", x['line'], re.I)
-                       else 'mentions the fact sheet' if re.search(r'\b(fact sheet|the source|readme)\b', x['line'], re.I) else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
+                       else 'mentions the fact sheet' if re.search(r'\b(fact sheet|the source|readme|(one|this|that) scene|the table (compares|highlights|shows)|on the left)\b', x['line'], re.I) else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
                 if why: faults.append(f"{why}: {x['line'][:60]}"); continue
                 seen |= {x['title'].lower(), x['line']}; good.append(x)
             vague = [x['title'] for x in good if re.search(r'\b(problem it solves|who built it|final|call to action|star count|key features|overview|step (one|two|three))\b', x['title'], re.I)]
             if len(vague) > 1: faults += [f'vague title {t}' for t in vague]
             points = sum(1 for x in good if x['kind'] == 'point')
             if points > 4: faults.append(f'{points} plain scenes')
-            if len(good) < 8 or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
+            if len(good) < (7 if part else 8) or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
             batch = good
             if part: return batch, {}
             h = {k: ' '.join(str(got.get(k, '')).replace('|', ' ').split()) for k in ('title', 'summary', 'thumb_top', 'thumb_tag', 'tip')}
