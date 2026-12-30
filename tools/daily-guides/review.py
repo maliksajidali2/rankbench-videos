@@ -5,7 +5,7 @@ from pathlib import Path
 import factcheck, repos
 
 CHAPTERS = ['What it is', 'How it works', 'Good and bad', 'Who it is for']
-HEAD = ''', plus these keys: "title": YouTube title of 25 to 58 characters that a non-technical person would click: the benefit or the question first, using a name people know when it is true (for example "Run Claude Code From Your Phone for Free?" or "Can This Free App Control Your Mac by Voice?"), without the project name, hype words, colon or pipe, "summary": two plain sentences saying what the video covers, "thumb_big": a list of 2 short strings of at most 12 characters each that together read as one phrase of 3 to 5 words saying what the viewer gets or fears (good: ["LET IT USE","YOUR PHONE?"], ["TALK TO","YOUR MAC"]; bad: ["PHONE","AI"]), "thumb_top": who or what it is for in at most 20 characters, "thumb_tag": at most 18 characters such as "Free, but safe?", "tip": one practical tip of 6 to 12 words'''
+HEAD = ''', plus these keys: "title": YouTube title of 25 to 58 characters that a non-technical person would click: the benefit or the question first, using a name people know when it is true (for example "Run Claude Code From Your Phone for Free?" or "Can This Free App Control Your Mac by Voice?"), without the project name, hype words, colon or pipe, "summary": two plain sentences saying what the video covers, "thumb_big": a list of 2 short strings of at most 12 characters each that together read as one phrase of 3 to 5 words saying what the viewer gets or fears (good: ["LET IT USE","YOUR PHONE?"], ["TALK TO","YOUR MAC"]; bad: ["PHONE","AI"], ["TURN","YOUR PHONE"]; it must make sense without the title), "thumb_top": who or what it is for in at most 20 characters, "thumb_tag": at most 18 characters such as "Free, but safe?", "tip": one practical tip of 6 to 12 words'''
 
 
 def numbers(t): return [re.sub(r'\.0+$', '', x.replace(',', '').rstrip('.')) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', str(t))]
@@ -19,6 +19,8 @@ def unsourced(x, facts):
 
 
 def write(p, ask, tidy, kinds_help):
+    # layouts that need real screens, dates or places are not offered for reviews
+    kinds_help = '\n'.join(l for l in kinds_help.split('\n') if not re.match(r'- (search|timeline|map|form|quote)\b', l)).replace(', "bad": "left" or "right"', '')
     rows, head = [], {}
     for part in range(2):
         job = ("Scene 1 is the hook, under 22 words: one concrete everyday thing this project lets the viewer do, or the question they would ask about it ('Would you let an app use your phone for you?'). Never start with 'The most surprising thing' and never promise more than the fact sheet. No greeting. "
@@ -53,14 +55,16 @@ Return JSON only: an object with key scenes containing exactly ten objects, each
             stars = any(starry(r) for r in rows)
             for x in batch:
                 x['title'] = x['title'][:60]
-                if x['kind'] in ('map', 'form', 'quote'): x = as_point(x)
+                if x['kind'] in ('map', 'form', 'quote', 'search', 'timeline'): x = as_point(x)
+                if x['kind'] == 'compare': x['bad'] = 'none'
+                if x['kind'] == 'stat' and any(r['kind'] == 'stat' and r.get('value') == x.get('value') for r in rows + good): continue   # same number card twice
                 if starry(x):
                     if stars: continue   # the star count is said once
                     stars = True
                 if x['kind'] == 'stat' and len(str(x.get('value', ''))) > 6: x = as_point(x); faults.append('stat card')
                 bad = unsourced(x, p['facts'])
                 why = (f'numbers not in the fact sheet: {bad}' if bad else 'claims we tested it' if re.search(r"\b(we|I)('ve| have)? (tested|tried|installed|ran)\b", x['line'], re.I)
-                       else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
+                       else 'mentions the fact sheet' if re.search(r'\b(fact sheet|the source|readme)\b', x['line'], re.I) else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
                 if why: faults.append(f"{why}: {x['line'][:60]}"); continue
                 seen |= {x['title'].lower(), x['line']}; good.append(x)
             vague = [x['title'] for x in good if re.search(r'\b(problem it solves|who built it|final|call to action|star count|key features|overview|step (one|two|three))\b', x['title'], re.I)]

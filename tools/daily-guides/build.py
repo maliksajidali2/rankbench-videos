@@ -57,6 +57,7 @@ def v_steps(s):
 def v_compare(s):
  bad=s.get('bad','right')
  def side(k):
+  if bad=='none':return f'<div class="side neutral a"><div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div></div>'   # two options, neither is wrong
   b='bad' if k==bad else 'good';sp=' spot' if V2 and b=='good' and bad in ('left','right') else ''
   return f'<div class="side {b}{sp} a">{RING if sp else ""}<div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div><div class="mark pop">{"✕" if b=="bad" else "✓"}</div></div>'
  return f'<div class="compare">{side("left")}<div class="vs a">vs</div>{side("right")}</div>'
