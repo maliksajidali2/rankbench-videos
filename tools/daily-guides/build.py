@@ -45,7 +45,7 @@ def chunks(words,n=7):
 def v_hook(s):return f'<div class="hook-big">{S2.write_on(s.get("big") or s["title"])}</div>' if V2 else f'<div class="hook-big a">{esc(s.get("big") or s["title"])}</div>'
 def v_point(s):return f'<div class="card point"><div class="q a">“</div><div class="pt">{S2.write_on(s.get("phrase") or s["title"])}</div></div>' if V2 else f'<div class="card point"><div class="q a">“</div><div class="pt a">{esc(s.get("phrase") or s["title"])}</div></div>'
 RING='<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="45" pathLength="1"/></svg>'
-def v_stat(s):return f'<div class="card stat"><div class="num pop">{esc(s.get("value","!"))}</div><div class="lbl a">{esc(s.get("label",""))}</div></div>'
+def v_stat(s):return f'<div class="card stat"><div class="num pop"{" style=font-size:"+str(int(900/len(str(s.get("value","!")))))+"px" if len(str(s.get("value","!")))>4 else ""}>{esc(s.get("value","!"))}</div><div class="lbl a">{esc(s.get("label",""))}</div></div>'
 def v_list(s):
  done=s.get('done')
  li=''.join(f'<div class="li a"><span class="tick pop {"ok" if done else ""}">{"✓" if done else i+1}</span><span>{esc(x)}</span></div>' for i,x in enumerate(s.get('items',[])[:4]))
@@ -57,6 +57,7 @@ def v_steps(s):
 def v_compare(s):
  bad=s.get('bad','right')
  def side(k):
+  if bad=='none':return f'<div class="side neutral a"><div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div></div>'   # two options, neither is wrong
   b='bad' if k==bad else 'good';sp=' spot' if V2 and b=='good' and bad in ('left','right') else ''
   return f'<div class="side {b}{sp} a">{RING if sp else ""}<div class="sl">{esc(s.get(k+"_label",""))}</div><div class="sv">{esc(s.get(k,""))}</div><div class="mark pop">{"✕" if b=="bad" else "✓"}</div></div>'
  return f'<div class="compare">{side("left")}<div class="vs a">vs</div>{side("right")}</div>'
@@ -111,19 +112,22 @@ def build(src,portrait=False,pick=None,out=None):
  W,H=(1080,1920) if portrait else (1920,1080)
  film=Path(__file__).parent/'film'
  # timings
- def chap_of(i):return sc[i].get('chapter') or (CHAPTERS[min(3,idx[i]*4//len(d['scenes']))] if i else '')
+ def chap_of(i):return sc[i].get('chapter') or ((d.get('chapters') or CHAPTERS)[min(3,idx[i]*4//len(d['scenes']))] if i else '')
+ CH=d.get('chapters') or CHAPTERS
  t=S2.COLD if V2 else 0.0;timing=[];gaps=[]
  for i,s in enumerate(sc):
-  if V2 and not portrait and i>=2 and chap_of(i)!=chap_of(i-1) and chap_of(i-1) in CHAPTERS and chap_of(i) in CHAPTERS:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S2.CHAPTER
+  if V2 and not portrait and i>=2 and chap_of(i)!=chap_of(i-1) and chap_of(i-1) in CH and chap_of(i) in CH:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S2.CHAPTER
   L=wav_len(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))
   dur=LEAD+L+TAIL+(0.6 if i==0 else 0)
+  if V2 and i==0:dur=max(2.2,dur-S2.COLD)   # the hook is spoken over the cold open, so the voice starts at once
   timing.append((t,dur,L));t+=dur
  total=t+OUTRO
+ said=[LEAD if V2 and i==0 else st+LEAD for i,(st,_,_) in enumerate(timing)]
  # voice track at 48 kHz mono
  sr=24000;voice=np.zeros(int(total*sr)+sr,np.float32)
  for i,(st,dur,L) in enumerate(timing):
   with wave.open(str(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))) as f:a=np.frombuffer(f.readframes(f.getnframes()),'<i2').astype(np.float32)/32767
-  o=int((st+LEAD)*sr);voice[o:o+len(a)]+=a
+  o=int(said[i]*sr);voice[o:o+len(a)]+=a
  with wave.open(str(src.with_name(tag+'.voice.wav')),'wb') as f:
   f.setparams((1,2,sr,0,'NONE','NONE'));f.writeframes((np.clip(voice,-1,1)*32767).astype('<i2').tobytes())
  # html
@@ -133,7 +137,7 @@ def build(src,portrait=False,pick=None,out=None):
  if V2:
   b,j,f=S2.cold_open(d,next((x.get('big') for x in sc if x.get('kind')=='hook'),''));body.append(b);js+=j;fx+=f
   for g,(gs,pa,nx) in enumerate(gaps):
-   b,j,f=S2.chapter(g,gs,CHAPTERS,pa,nx);body.append(b);js+=j;fx+=f
+   b,j,f=S2.chapter(g,gs,CH,pa,nx);body.append(b);js+=j;fx+=f
   tip=d.get('tip') or next((str(x['items'][0]) for x in sc if x.get('kind') in ('steps','list') and x.get('items')),'')
   if tip and not portrait and n>4:
    ti=min(range(1,n-2),key=lambda k:abs(k-n*.45)+(9 if sc[k].get('kind') in ('hook',) else 0))
@@ -144,11 +148,11 @@ def build(src,portrait=False,pick=None,out=None):
   vis=KINDS[kind](s)
   head='' if kind=='hook' else f'<div class="chap a">{idx[i]:02} · {esc(chap)}</div><h1 class="title a">{esc(s["title"])}</h1>'
   body.append(f'<section id="s{i}" class="clip scene k-{kind}" data-start="{st:.3f}" data-duration="{dur:.3f}" data-track-index="1">{head}<div class="vis">{vis}</div>'
-   +(f'<div class="hook-topic a">{esc(d["topic"])} <b>· 5-minute guide</b></div>' if kind=='hook' else '')+'</section>')
+   +(f'<div class="hook-topic a">{esc(d["topic"])} <b>· {esc(d.get("strap","5-minute guide"))}</b></div>' if kind=='hook' else '')+'</section>')
   js.append(f'scene("#s{i}",{st:.3f},{dur:.3f});')
   if V2 and S2.spot_class(kind,s):j,f=S2.spotlight(i,st,dur);js+=j;fx+=f
   # captions
-  wt=words_timed(s['line'],st+LEAD,L)
+  wt=words_timed(s['line'],said[i],L)
   for c in chunks(wt):
    cs=c[0][1];ce=c[-1][1]+c[-1][2]
    srt.append(f'{len(srt)+1}\n{stamp(cs)} --> {stamp(ce)}\n{" ".join(w for w,_,_ in c)}\n\n')
@@ -157,7 +161,7 @@ def build(src,portrait=False,pick=None,out=None):
    body.append(f'<div id="{cid}" class="clip cap" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>')
    js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:14}},{{opacity:1,y:0,duration:.18}},{cs:.3f});')
    for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
- body.append(f'<section id="outro" class="clip scene outro" data-start="{t:.3f}" data-duration="{OUTRO}" data-track-index="1"><img class="logo pop" src="assets/logo.png"><div class="brand a">RankBench</div><div class="url a">therankbench.com</div><div class="sub a"><span class="yt">▶ Subscribe</span><span class="fb">Follow</span></div><div class="tag a">Free SEO tools · A new 5-minute guide every day</div></section>')
+ body.append(f'<section id="outro" class="clip scene outro" data-start="{t:.3f}" data-duration="{OUTRO}" data-track-index="1"><img class="logo pop" src="assets/logo.png"><div class="brand a">RankBench</div><div class="url a">therankbench.com</div><div class="sub a"><span class="yt">▶ Subscribe</span><span class="fb">Follow</span></div><div class="tag a">{esc(d.get("outro","Free SEO tools · A new 5-minute guide every day"))}</div></section>')
  js.append(f'outro({t:.3f});')
  if V2:
   fx+=[(t,'whoosh'),(t+.25,'impact'),(t+1.1,'ding')]+[(t+2.6+.7*k,'tick') for k in range(3)]
@@ -176,7 +180,7 @@ def cover(src,portrait=False):
  d=json.loads(Path(src).read_text());W,H=(1080,1920) if portrait else (1920,1080)
  hook=next((s.get('big') for s in d['scenes'] if s.get('kind')=='hook' and s.get('big')),'')
  body=(f'<section id="cv" class="clip scene cover" data-start="0" data-duration="1" data-track-index="1">'
-  f'<div class="cv-tag">THE 5-MINUTE GUIDE</div><div class="cv-title">{esc(d["topic"])}</div>'
+  f'<div class="cv-tag">{esc(d.get("strap","The 5-minute guide")).upper()}</div><div class="cv-title">{esc(d["topic"])}</div>'
   f'<div class="cv-sub">{esc(hook)}</div><img class="cv-logo" src="assets/logo.png"></section>')
  page=(Path(__file__).parent/'film-template.html').read_text()
  page=(page.replace('%CUTS%','[]').replace('%OUTRO%','null').replace('%W%',str(W)).replace('%H%',str(H)).replace('%TOTAL%','1')

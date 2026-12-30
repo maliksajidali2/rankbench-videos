@@ -99,6 +99,7 @@ jobs:
           ./render.sh "$PWD/$STEM.body.mp4"
           ./render.sh "$PWD/cover.mp4" cover.html
           ffmpeg -v error -y -ss 0.9 -i cover.mp4 -frames:v 1 -q:v 2 "$STEM.jpg"
+          if [ -f "$STEM.thumb.json" ]; then python -m pip install --quiet playwright && python thumb.py "$STEM.thumb.json" . || echo "::warning::New thumbnail failed, using the plain one"; fi
       - name: Mix voice and music
         run: |
           LEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$STEM.body.mp4")
@@ -143,4 +144,4 @@ jobs:
           for ext in mp4 jpg txt srt; do
             test "$(find videos -name "*.$ext" ! -name "*-reel*" | wc -l)" -eq 2
           done
-          gh release create "$TAG" videos/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "RankBench guides $DAY" --notes "Two 5-minute guides narrated by George, rendered with HyperFrames. Each includes its own thumbnail, caption and subtitles. For review."
+          gh release create "$TAG" videos/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "RankBench guides $DAY" --notes "$(cat videos/*.txt)"

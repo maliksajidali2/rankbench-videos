@@ -1,0 +1,20 @@
+name: Script test
+on:
+  workflow_dispatch:   # writes both scripts without rendering, to check them quickly
+permissions:
+  contents: read
+jobs:
+  script:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        working-directory: tools/daily-guides
+        run: python3 -u plan.py 2026-12-31 ${{ matrix.slot }} && cat *.thumb.json

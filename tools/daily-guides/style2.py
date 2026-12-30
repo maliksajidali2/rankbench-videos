@@ -75,7 +75,6 @@ def cold_open(d, hook):
     n = max(1, len(hook)); t0, t1 = 0.35, 2.0
     js = [f'coldOpen({t0},{t1},{COLD});']
     fx = [(0.0, 'riser')]
-    fx += [(t0 + (t1 - t0) * i / n, 'key') for i in range(0, n, 2)]
     fx += [(2.1, 'whoosh'), (2.85, 'impact'), (3.5, 'impact')]
     fx += [(3.95 + 0.25 * i, 'tick') for i in range(len(chips))]
     return body, js, fx
