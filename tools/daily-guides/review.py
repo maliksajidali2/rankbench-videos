@@ -36,30 +36,44 @@ Already covered, do not repeat: {[r['title'] + ': ' + r['line'] for r in rows]}
 Do not use the map, form or quote kinds. Use bars only with numbers from the fact sheet.
 Return JSON only: an object with key scenes containing exactly ten objects, each with title (a specific 2 to 5 word phrase), line (one natural spoken passage of 14 to 26 words), kind, and that kind's fields{HEAD if part == 0 else ''}."""
 
+        tries = [0]
+
         def accept(raw):
+            tries[0] += 1
+            strict = tries[0] <= 3   # after three answers, repair small faults instead of asking again
             got = json.loads(raw)
-            batch = [tidy(x) for x in got['scenes'] if isinstance(x, dict) and x.get('title') and x.get('line')][:10]
-            if len(batch) < 10: raise ValueError(f'only {len(batch)} usable scenes')
-            for j, x in enumerate(batch):
+            sc = got.get('scenes') or []
+            sc = list(sc.values()) if isinstance(sc, dict) else sc
+            sc = [next(iter(x.values())) if isinstance(x, dict) and len(x) == 1 and isinstance(next(iter(x.values())), dict) else x for x in sc]
+            batch = [tidy(x) for x in sc if isinstance(x, dict) and x.get('title') and x.get('line')][:10]
+            if len(batch) < 8: raise ValueError(f'only {len(batch)} usable scenes: ' + raw[:200].replace('\n', ' '))
+            as_point = lambda x: {'kind': 'point', 'phrase': x['title'], 'title': x['title'], 'line': x['line']}
+            seen, good, faults = {r['title'].lower() for r in rows} | {r['line'] for r in rows}, [], []
+            stars = any(r['kind'] == 'stat' and 'star' in str(r.get('label', '')).lower() for r in rows)
+            for x in batch:
                 x['title'] = x['title'][:60]
-                if x['kind'] in ('map', 'form', 'quote'): batch[j] = x = {'kind': 'point', 'phrase': x['title'], 'title': x['title'], 'line': x['line']}
-                if not 6 <= len(x['line'].split()) <= 40: raise ValueError(f"line length {len(x['line'].split())} words")
+                if x['kind'] in ('map', 'form', 'quote'): x = as_point(x)
+                if x['kind'] == 'stat':
+                    star = 'star' in str(x.get('label', '')).lower()
+                    if len(str(x.get('value', ''))) > 6 or (star and stars): x = as_point(x); faults.append('stat card')
+                    stars = stars or star
                 bad = unsourced(x, p['facts'])
-                if bad: raise ValueError(f"numbers not in the fact sheet: {bad} in {x['line'][:80]}")
-                if re.search(r'\b(we|I)(\'ve| have)? (tested|tried|installed|ran)\b', x['line'], re.I): raise ValueError('claims we tested it')
-            plain = sum(1 for x in batch if x['kind'] == 'point' and x.get('phrase') == x['title'])
-            if plain > 2 or sum(1 for x in batch if x['kind'] == 'point') > 4: raise ValueError(f'{plain} scenes had no usable layout; first: ' + json.dumps(got['scenes'][1])[:300])
-            seen = [x['title'].lower() for x in rows + batch]
-            if len(set(seen)) < len(seen) - 1: raise ValueError('repeated scene titles')
-            if sum(1 for x in rows + batch if x['kind'] == 'stat' and 'star' in str(x.get('label', '')).lower()) > 1: raise ValueError('star count shown twice')
-            if any(len(str(x.get('value', ''))) > 6 for x in batch if x['kind'] == 'stat'): raise ValueError('stat value too long for its card')
-            if len({x['line'] for x in rows + batch}) != len(rows) + 10: raise ValueError('repeated line')
+                why = (f'numbers not in the fact sheet: {bad}' if bad else 'claims we tested it' if re.search(r"\b(we|I)('ve| have)? (tested|tried|installed|ran)\b", x['line'], re.I)
+                       else 'repeated' if x['title'].lower() in seen or x['line'] in seen else 'line length' if not 6 <= len(x['line'].split()) <= 40 else '')
+                if why: faults.append(f"{why}: {x['line'][:60]}"); continue
+                seen |= {x['title'].lower(), x['line']}; good.append(x)
+            points = sum(1 for x in good if x['kind'] == 'point')
+            if points > 4: faults.append(f'{points} plain scenes')
+            if len(good) < 8 or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
+            batch = good
             if part: return batch, {}
             h = {k: ' '.join(str(got.get(k, '')).replace('|', ' ').split()) for k in ('title', 'summary', 'thumb_top', 'thumb_tag', 'tip')}
             big = got.get('thumb_big') or []
             h['thumb_big'] = [str(t).upper().strip() for t in (big.split('\n') if isinstance(big, str) else big)][:2]
             if not 12 <= len(h['title']) <= 62 or not h['summary']: raise ValueError('title or summary missing: ' + h['title'])
-            if len(' '.join(h['thumb_big']).split()) < 3 or any(len(t) > 13 for t in h['thumb_big']): raise ValueError(f"weak thumbnail words {h['thumb_big']}")
+            if len(' '.join(h['thumb_big']).split()) < 3 or any(len(t) > 13 for t in h['thumb_big']): 
+                if strict: raise ValueError(f"weak thumbnail words {h['thumb_big']}")
+                h['thumb_big'] = ['IS IT WORTH', 'TRYING?']
             bad = unsourced(h, p['facts'])
             if bad: raise ValueError(f'numbers not in the fact sheet: {bad} in the title or thumbnail')
             return batch, h
