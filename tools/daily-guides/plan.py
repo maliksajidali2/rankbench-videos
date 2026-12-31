@@ -128,7 +128,9 @@ if __name__=='__main__':
  day=sys.argv[1];i=int(sys.argv[2])
  if os.getenv('FORMAT','review')=='review':   # owner, 2026-12-30: GitHub, Claude, ChatGPT, skill and connector reviews; FORMAT=seo brings the SEO guides back
   import review
-  review.make(day,i,ask,tidy,KINDS_HELP);sys.exit()
+  if os.getenv('RB_STYLE')=='v3':import script3;review.make(day,i,ask,script3.tidy,script3.HELP)   # mixed styles have their own pictures
+  else:review.make(day,i,ask,tidy,KINDS_HELP)
+  sys.exit()
  topic,case,angle,style,music=plan(day,i)
  if os.getenv('HOT_TOPICS','1')!='0':  # user: make the videos on hot topics (news + most searched)
   import hot
