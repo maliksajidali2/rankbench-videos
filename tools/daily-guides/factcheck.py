@@ -9,7 +9,8 @@ def check(scenes, facts, ask, tidy, allow_opinion='the verdict and who it suits 
     keep = {k % len(scenes) for k in keep}
     for rnd in (1, 2):
         time.sleep(PAUSE)
-        listed = '\n'.join(f'{i}: ' + json.dumps(s, ensure_ascii=False) for i, s in enumerate(scenes))
+        bare = lambda s: {**s, 'rows': [r[:3] for r in s['rows']]} if s['kind'] == 'duel' else s   # without our own better-side marks
+        listed = '\n'.join(f'{i}: ' + json.dumps(bare(s), ensure_ascii=False) for i, s in enumerate(scenes))
         prompt = f"""You are a strict fact checker for a review video. Compare every scene (its line AND its on-screen fields) with the SOURCE.
 Report a scene when any part of it: states something the SOURCE does not say or clearly imply; says a product lacks, cannot do or does worse at something when the SOURCE does not say so; gives a price, plan, platform, speed, battery or privacy claim the SOURCE does not give; contradicts the SOURCE or another scene; turns the authors' own claim into a proven fact or an absolute ("never", "anything", "instantly"); or says data stays on the device while the SOURCE says an outside AI model or service is used.
 Fine: plain rewording, calls to subscribe, and opinions ({allow_opinion}).

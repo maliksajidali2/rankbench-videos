@@ -46,13 +46,23 @@ def few(v, lo, hi, longest):
     return v
 
 
-def with_icon(v): return [[a if a in ICON else b if b in ICON else 'ai', b if a in ICON or b not in ICON else a] for a, b in v]
+PIC = [('phone|mobile|handheld|portab|anywhere', 'phone'), ('tv|screen|display|desktop|laptop|dock|visual|graphic|video|watch|game|title', 'screen'), ('famil|friend|people|team|multiplayer|user|kid', 'person'), ('fast|speed|time|hour|minute|schedul|daily|wait|performance', 'time'), ('search|find|research|look', 'search'),
+       ('chat|messag|mail|ask|answer|reply', 'chat'), ('code|develop|program|bug', 'code'), ('file|document|note|report|page|pdf', 'file'), ('photo|image|picture|design|camera', 'image'), ('voice|speak|talk|listen|audio|music', 'voice'), ('type|write|draft|text|word', 'type'), ('click|tap|choose|pick|select', 'click'),
+       ('connect|link|plug|install|charg|power', 'plug'), ('cloud|sync|online|server', 'cloud'), ('lock|private|secur|password|protect', 'lock'), ('save|download|store|storage|keep', 'save'), ('open|folder|start|launch', 'open'), ('warn|risk|limit', 'warn')]
+
+
+def with_icon(v):
+    """[[icon, label], ...]; a missing icon, or the same one everywhere, is chosen from the words of the label."""
+    v = [[a if a in ICON else b if b in ICON else '', b if a in ICON or b not in ICON else a] for a, b in v]
+    same = len({a for a, _ in v}) < len(v)
+    return [[(a if a not in ('', 'ai') and not same else next((i for w, i in PIC if re.search(rf'\b({w})', b, re.I)), a or 'ai')), b] for a, b in v]
 
 
 def phrase_of(line, title):
     """A short key sentence out of the line, for scenes without a picture of their own."""
     for cut in (r'(?<=[.!?;:])\s+', r'(?<=[.!?;:,])\s+'):
         fit = [b for b in (b.strip(' ,;:.') for b in re.split(cut, line)) if 4 <= len(b.split()) <= 17 and len(b) <= 100]
+        fit = [re.sub(r'^(and|so|but|or|because|which means|while)\s+', '', b, flags=re.I) for b in fit]
         if fit: return (lambda b: b[0].upper() + b[1:])(max(fit, key=len))
     return title
 
@@ -79,7 +89,7 @@ def fields(k, x):
         return {'value': m[1], 'unit': '' if m[1].endswith('%') and u in ('%', 'percent') else (u or m[2])[:10], 'label': clean(x['label'])[:60], 'note': clean(x.get('note') or '')[:70]}
     if k == 'receipt':
         v = few(pairs(x['rows']), 2, 3, 9); assert all(len(a) <= 34 and re.search(r'\d|free', b, re.I) for a, b in v), 'price rows'
-        return {'head': clean(x.get('head') or 'What it costs').upper()[:24], 'rows': v, 'note': clean(x.get('note') or 'Prices from the project page')[:60]}
+        return {'head': clean(x.get('head') or 'What it costs').upper()[:24], 'rows': v, 'note': clean(x['note'] if len(str(x.get('note') or '').split()) > 2 else 'Prices from the project page')[:60]}
     if k == 'toggle':
         rows = x['rows']; rows = few([clean(r if isinstance(r, str) else list(r.values())[0] if isinstance(r, dict) else r[-1]) for r in rows], 2, 2, 28)
         pic = lambda r: next((i for w, i in (('mic', 'mic'), ('voice', 'mic'), ('screen', 'screen'), ('file', 'file'), ('folder', 'open'), ('code', 'code'), ('chat', 'chat'), ('message', 'chat'), ('mail', 'chat'), ('phone', 'phone'), ('photo', 'image'), ('image', 'image'), ('key', 'lock'), ('password', 'lock'), ('account', 'person')) if w in r.lower()), 'plug')

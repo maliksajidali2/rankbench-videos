@@ -212,7 +212,7 @@ def picture(s, tall=False):
         return f'<div class="x-film">{fr}</div>'
     if k == 'slam':
         W, H = (1080, 1920) if tall else (1920, 1080); chips = ''.join(f'<div><em>✓</em>{esc(c)}</div>' for c in s['chips'])
-        return (f'<div class="x-kick">{esc(s["kicker"])}</div><canvas class="x-cv" width="{W}" height="{H}"></canvas><div class="x-word" style="{z(s["word"], 1650, 980, 380)}">{esc(s["word"])}</div>'
+        return (f'<div class="x-kick">{esc(s["kicker"])}</div><canvas class="x-cv" width="{W}" height="{H}"></canvas><div class="x-word" style="{z(s["word"], 1650, 980, 330)}">{esc(s["word"])}</div>'
                 f'<div class="x-chips" style="{size(" ".join(s["chips"]), 1640 - 140 * len(s["chips"]), 44) if not tall else size(max(s["chips"], key=wide), 700, 50)}">{chips}</div>')
     if k == 'specs':
         key = max((a for a, _ in s['rows']), key=len); val = max((b for _, b in s['rows']), key=len); px = size(key + val + '   ', 1330, 46, 1, True); kw = max(8, len(key) + 2) * .6
@@ -223,7 +223,7 @@ def picture(s, tall=False):
         return '<div class="x-flow"><div class="x-line"><i></i></div><div class="x-pulse"></div>' + ''.join(f'<div class="x-node" style="{at(i)}"><div class="x-ic">{icon(a)}</div><span style="{z(b, 370, 620, 58 if tall else 46, 2)}">{esc(b)}</span></div>' for i, (a, b) in enumerate(s['nodes'])) + '</div>'
     if k == 'cards':
         n = len(s['cards']); at = lambda j: f'left:{70 + 490 * (j % 2)}px;top:{520 + 490 * (j // 2)}px' if tall else f'left:{(1920 - n * 440 + 40) // 2 + 440 * j}px'
-        return '<div class="x-cards">' + ''.join(f'<div class="x-hole" style="{at(j)}"></div>' for j in range(n)) + ''.join(f'<div class="x-card d{j}" style="{at(j)}"><small>{j + 1}</small><h3 style="{size(a, 318, 58, 2 if " " in a and wide(a) > 7 else 1)}">{esc(a)}</h3><p>{esc(b)}</p></div>' for j, (a, b) in enumerate(s['cards'])) + '</div>'
+        return '<div class="x-cards">' + ''.join(f'<div class="x-hole" style="{at(j)}"></div>' for j in range(n)) + ''.join(f'<div class="x-card d{j}" style="{at(j)}"><small>{j + 1}</small><h3 style="{size(a, 318, 58, 2 if " " in a and wide(a) > 7 else 1)}">{esc(a)}</h3><p style="{size(b, 368 if tall else 318, 40, 3)}">{esc(b)}</p></div>' for j, (a, b) in enumerate(s['cards'])) + '</div>'
     if k == 'count':
         reels = ''.join('<span class="x-reel" data-n="%s"><i>%s</i></span>' % (c, '<br>'.join(str(v % 10) for v in range(0, 30 + int(c) + 1))) if c.isdigit() else f'<span>{esc(c)}</span>' for c in s['value'])
         em = sum(.7 if c.isdigit() else .32 for c in s['value']) + wide(s['unit']) * .4 + .1; px = min(330, int((980 if tall else 1640) / em))
