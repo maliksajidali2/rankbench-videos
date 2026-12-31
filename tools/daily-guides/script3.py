@@ -26,6 +26,12 @@ NOTE = 'Based on the project’s public page. We have not tested it.'
 clean = lambda t: re.sub(r'\s+([,.;:!?])(?=\s|$)', r'\1', ' '.join(re.sub(r'[|*_`]', ' ', str(t)).replace('\u2011', '-').replace('\u202f', ' ').split()))
 
 
+def one(v):
+    """The text of an item that may be wrapped in a list or an object."""
+    while isinstance(v, (list, dict)) and v: v = list(v.values())[-1] if isinstance(v, dict) else v[-1]
+    return v
+
+
 def pairs(v):
     """[[a, b], ...] from lists, dicts or 'a: b' strings."""
     if isinstance(v, dict): v = list(v.items())
@@ -77,7 +83,7 @@ def fields(k, x):
     if k == 'film': return {'frames': few(with_icon(pairs(x['frames'])), 3, 5, 24)}
     if k == 'slam':
         w = clean(x['word']).upper().rstrip('.!'); assert 2 <= len(w) <= 13, 'big word'
-        return {'kicker': clean(x['kicker'])[:40], 'word': w, 'chips': few([clean(c) for c in x['chips']], 2, 3, 26)}
+        return {'kicker': clean(x['kicker'])[:40], 'word': w, 'chips': few([clean(one(c)) for c in x['chips']], 2, 3, 26)}
     if k == 'specs':
         v = few(pairs(x['rows']), 3, 4, 40); assert all(len(a) <= 14 for a, _ in v), 'long name'; return {'rows': v}
     if k == 'flow': return {'nodes': few(with_icon(pairs(x['nodes'])), 3, 4, 34)}
@@ -94,7 +100,7 @@ def fields(k, x):
         rows = x['rows']; rows = few([clean(r if isinstance(r, str) else list(r.values())[0] if isinstance(r, dict) else r[-1]) for r in rows], 2, 2, 28)
         pic = lambda r: next((i for w, i in (('mic', 'mic'), ('voice', 'mic'), ('screen', 'screen'), ('file', 'file'), ('folder', 'open'), ('code', 'code'), ('chat', 'chat'), ('message', 'chat'), ('mail', 'chat'), ('phone', 'phone'), ('photo', 'image'), ('image', 'image'), ('key', 'lock'), ('password', 'lock'), ('account', 'person')) if w in r.lower()), 'plug')
         return {'label': clean(x['label'])[:34], 'rows': rows, 'badge': clean(x.get('badge') or 'shared')[:9].lower(), 'icons': [pic(r) for r in rows]}
-    if k == 'dialog': return {'asks': [a.rstrip('?.') + '?' for a in few([clean(a) for a in x['asks']], 2, 4, 30)]}
+    if k == 'dialog': return {'asks': [a.rstrip('?.') + '?' for a in few([clean(one(a)) for a in x['asks']], 2, 4, 30)]}
     if k == 'alerts':
         v = few(pairs(x['items']), 2, 2, 60); assert all(len(a) <= 40 for a, _ in v), 'long name'; return {'items': v}
     if k == 'doors':
