@@ -43,7 +43,7 @@ def add(page, who, d, sc, timing, t, total, voice, film):
         m = mode(i, s, len(sc))
         if m == 'big': css += f'#s{i}{{scale:.66;transform-origin:40px 520px}}'
         elif m == 'pip': css += f'#s{i}{{scale:.87;transform-origin:60px 140px}}'
-    data = json.dumps(dict(segs=json.loads(out.read_text()), shows=SHOWS, gest=GEST, theme=d.get('avatar_theme')))
+    data = json.dumps(dict(segs=json.loads(out.read_text()), shows=SHOWS, gest=GEST, theme=d.get('avatar_theme'), look=d.get('avatar_look')))
     page = page.replace('</style>', css + '</style>', 1)
     k = page.rindex('<script>'); r = page.rindex('</div>', 0, k)   # the last thing inside #root
     page = page[:r] + '<div id="avatar"><div id="avbody"></div></div>' + page[r:]; k = page.rindex('<script>')

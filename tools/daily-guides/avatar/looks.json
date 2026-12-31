@@ -1,0 +1,6 @@
+[{"hairStyle":"side","beard":"none","glasses":false,"hair":["#17120f","#3b2f28"],"theme":{"hood":"#e2443a","hoodD":"#ad2c25","hoodL":"#f36a5f","acc":"#2f6bff","cord":"#fff"}},
+{"hairStyle":"quiff","beard":"short","glasses":false,"wear":"blazer","hair":["#17120f","#3b2f28"],"theme":{"hood":"#22335c","hoodD":"#141f3b","hoodL":"#30467c","acc":"#ef4a3c","cord":"#fff"}},
+{"hairStyle":"side","beard":"goatee","glasses":false,"wear":"waistcoat","skin":["#d99c70","#b97a50","#eab78f"],"hair":["#120e0c","#352a24"],"theme":{"hood":"#23413b","hoodD":"#14302a","hoodL":"#2f574f","acc":"#ffb547","cord":"#fff"}},
+{"hairStyle":"cap","beard":"none","glasses":false,"phones":true,"hair":["#2a1c1a","#4a322c"],"theme":{"hood":"#2457e6","hoodD":"#1a3fb0","hoodL":"#4a7bff","acc":"#ef4a3c","cord":"#fff"}},
+{"hairStyle":"curly","beard":"none","glasses":true,"wear":"tee","skin":["#b9774e","#965a37","#cf9068"],"hair":["#1c1310","#4b342b"],"theme":{"hood":"#f0a02e","hoodD":"#c27a14","hoodL":"#ffbd5a","acc":"#2f6bff","cord":"#fff"}},
+{"kind":"robot","skin":["#e6edf8","#b8c6dd","#ffffff"]}]
