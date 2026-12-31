@@ -11,6 +11,8 @@ OUTRO=7.0
 CHAPTERS=['The problem','Diagnosis','The fix','Check it worked']
 V2=os.getenv('RB_STYLE')=='v2'   # new motion style (cold open, write-on, chapter transitions, spotlight, tip, sound effects), same as Tech4U
 if V2:import style2 as S2
+V3=os.getenv('RB_STYLE')=='v3'   # mixed styles: a different picture, movement and sound for each scene (style3.py), landscape only
+if V3:import style3 as S3
 
 def esc(t):return html.escape(str(t),quote=True)
 
@@ -116,18 +118,24 @@ def build(src,portrait=False,pick=None,out=None):
  CH=d.get('chapters') or CHAPTERS
  t=S2.COLD if V2 else 0.0;timing=[];gaps=[]
  for i,s in enumerate(sc):
+  if V3 and i and chap_of(i)!=chap_of(i-1) and chap_of(i) in CH and i>1:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S3.GAP
   if V2 and not portrait and i>=2 and chap_of(i)!=chap_of(i-1) and chap_of(i-1) in CH and chap_of(i) in CH:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S2.CHAPTER
   L=wav_len(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))
   dur=LEAD+L+TAIL+(0.6 if i==0 else 0)
   if V2 and i==0:dur=max(2.2,dur-S2.COLD)   # the hook is spoken over the cold open, so the voice starts at once
   timing.append((t,dur,L));t+=dur
- total=t+OUTRO
+ end=src.with_name(f'{src.stem}.{len(d["scenes"]):02}.wav')   # v3: the outro line, narrated as one extra scene
+ end=end if V3 and d.get('outro_line') and end.exists() else None
+ total=t+(max(OUTRO,.6+wav_len(end)+1.4) if end else OUTRO)
  said=[LEAD if V2 and i==0 else st+LEAD for i,(st,_,_) in enumerate(timing)]
  # voice track at 48 kHz mono
  sr=24000;voice=np.zeros(int(total*sr)+sr,np.float32)
  for i,(st,dur,L) in enumerate(timing):
   with wave.open(str(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))) as f:a=np.frombuffer(f.readframes(f.getnframes()),'<i2').astype(np.float32)/32767
   o=int(said[i]*sr);voice[o:o+len(a)]+=a
+ if end:
+  with wave.open(str(end)) as f:a=np.frombuffer(f.readframes(f.getnframes()),'<i2').astype(np.float32)/32767
+  o=int((t+.6)*sr);voice[o:o+len(a)]+=a
  with wave.open(str(src.with_name(tag+'.voice.wav')),'wb') as f:
   f.setparams((1,2,sr,0,'NONE','NONE'));f.writeframes((np.clip(voice,-1,1)*32767).astype('<i2').tobytes())
  # html
@@ -142,7 +150,24 @@ def build(src,portrait=False,pick=None,out=None):
   if tip and not portrait and n>4:
    ti=min(range(1,n-2),key=lambda k:abs(k-n*.45)+(9 if sc[k].get('kind') in ('hook',) else 0))
    b,j,f=S2.tip_badge(tip[:80],timing[ti][0]+1.0);body.append(b);js+=j;fx+=f
+ def captions(wt):
+  for c in chunks(wt):
+   cs=c[0][1];ce=c[-1][1]+c[-1][2]
+   srt.append(f'{len(srt)+1}\n{stamp(cs)} --> {stamp(ce)}\n{" ".join(w for w,_,_ in c)}\n\n')
+   cid=f'c{len(srt)}'
+   spans=''.join(f'<span class="w" id="{cid}w{j}">{esc(w)}</span> ' for j,(w,_,_) in enumerate(c))
+   body.append(f'<div id="{cid}" class="clip cap" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>')
+   js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:14}},{{opacity:1,y:0,duration:.18}},{cs:.3f});')
+   for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
+ if V3:
+  for g,(gs,pa,nx) in enumerate(gaps):
+   b,j,f=S3.chapter(g,gs,CH.index(nx)+1,nx);body.append(b);js+=j;fx+=f
  for i,s in enumerate(sc):
+  if V3 and s.get('kind') in S3.KINDS:
+   st,dur,L=timing[i];k=s['kind'];wt=S3.words_timed(s['line'],said[i],src.with_name(f'{src.stem}.{idx[i]:02}.wav'));q=S3.cue_times(wt,s.get('cues'))
+   head='' if k=='burst' else f'<div class="chap a">{esc(chap_of(i))}</div><h1 class="title a">{esc(s["title"])}</h1>'
+   body.append(f'<section id="s{i}" class="clip scene x x-k-{k}" data-start="{st:.3f}" data-duration="{dur:.3f}" data-track-index="1"><div class="xv">{S3.picture(s)}</div>{head}</section>')
+   js.append(f'scene3("#s{i}","{k}",{st:.3f},{dur:.3f},{json.dumps(q)});');fx+=S3.sounds(s,st,dur,q);captions(wt);continue
   st,dur,L=timing[i];kind=s.get('kind') if s.get('kind') in KINDS else 'point'
   chap=chap_of(i)  # a scenes file may name its own chapter labels
   vis=KINDS[kind](s)
@@ -152,22 +177,20 @@ def build(src,portrait=False,pick=None,out=None):
   js.append(f'scene("#s{i}",{st:.3f},{dur:.3f});')
   if V2 and S2.spot_class(kind,s):j,f=S2.spotlight(i,st,dur);js+=j;fx+=f
   # captions
-  wt=words_timed(s['line'],said[i],L)
-  for c in chunks(wt):
-   cs=c[0][1];ce=c[-1][1]+c[-1][2]
-   srt.append(f'{len(srt)+1}\n{stamp(cs)} --> {stamp(ce)}\n{" ".join(w for w,_,_ in c)}\n\n')
-   cid=f'c{len(srt)}'
-   spans=''.join(f'<span class="w" id="{cid}w{j}">{esc(w)}</span> ' for j,(w,_,_) in enumerate(c))
-   body.append(f'<div id="{cid}" class="clip cap" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>')
-   js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:14}},{{opacity:1,y:0,duration:.18}},{cs:.3f});')
-   for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
- body.append(f'<section id="outro" class="clip scene outro" data-start="{t:.3f}" data-duration="{OUTRO}" data-track-index="1"><img class="logo pop" src="assets/logo.png"><div class="brand a">RankBench</div><div class="url a">therankbench.com</div><div class="sub a"><span class="yt">▶ Subscribe</span><span class="fb">Follow</span></div><div class="tag a">{esc(d.get("outro","Free SEO tools · A new 5-minute guide every day"))}</div></section>')
+  captions(words_timed(s['line'],said[i],L))
+ if end:captions(S3.words_timed(d['outro_line'],t+.6,end))
+ body.append(f'<section id="outro" class="clip scene outro" data-start="{t:.3f}" data-duration="{total-t:.3f}" data-track-index="1"><img class="logo pop" src="assets/logo.png"><div class="brand a">RankBench</div><div class="url a">therankbench.com</div><div class="sub a"><span class="yt">▶ Subscribe</span><span class="fb">Follow</span></div><div class="tag a">{esc(d.get("outro","Free SEO tools · A new 5-minute guide every day"))}</div></section>')
  js.append(f'outro({t:.3f});')
  if V2:
   fx+=[(t,'whoosh'),(t+.25,'impact'),(t+1.1,'ding')]+[(t+2.6+.7*k,'tick') for k in range(3)]
   print('sound effects:',S2.write_sfx(src.with_name(tag+'.sfx.wav'),fx,total))
+ if V3:
+  fx+=[(t+.15,'crumple',-16,0),(t+1.0,'logohit',-9,0),(t+1.1,'ding',-13,.2)]
+  print('sound effects:',S3.write_sfx(src.with_name(tag+'.sfx.wav'),fx,total))
+  src.with_name(tag+'.fx.json').write_text(json.dumps(sorted(fx)))
  page=(Path(__file__).parent/'film-template.html').read_text()
- cuts=json.dumps([{'t':round(timing[i][0],3),'d':round(timing[i][1],3),'k':s.get('kind','point')} for i,s in enumerate(sc)])
+ cuts=json.dumps([{'t':round(timing[i][0],3),'d':round(timing[i][1],3),'k':s.get('kind','point'),**({'x':1} if V3 and s.get('kind') in S3.KINDS else {})} for i,s in enumerate(sc)])
+ if V3:page=page.replace('</style>',(Path(__file__).parent/'style3.css').read_text()+'</style>').replace('<script src="assets/transitions.js"></script>','<script src="assets/transitions.js"></script>\n<script src="assets/fx3.js"></script>').replace('function outro(st){','function outro(st){if(window.outro3)outro3(tl,st);')
  page=(page.replace('%CUTS%',cuts).replace('%OUTRO%',f'{t:.3f}').replace('%W%',str(W)).replace('%H%',str(H)).replace('%TOTAL%',f'{total:.3f}')
   .replace('%BODY%','\n'.join(body)).replace('%JS%','\n'.join(js)).replace('%ORIENT%','portrait' if portrait else 'landscape'))
  (film/'index.html').write_text(page)

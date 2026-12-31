@@ -24,7 +24,7 @@
     const cuts = window.__CUTS || [];
     cuts.forEach((c, i) => {
       const el = document.getElementById('s' + i);
-      if (!el) return;
+      if (!el || c.x) return;   // mixed-style scenes (fx3.js) bring their own entrances
       const side = i % 2 ? 72 : 28;   // matches the camera swinging left/right in scene3d.js
       items.push({ kind: 'iris', el, st: c.t, x: c.k === 'hook' ? 50 : side });
       const title = el.querySelector('.title');

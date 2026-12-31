@@ -229,7 +229,7 @@ function tipBadge(st){
 function outro(st){
   tl.to("#bg .mark",{opacity:0,duration:.3},st);
   tl.fromTo("#outro",{opacity:0},{opacity:1,duration:.4},st);
-  tl.fromTo("#outro .logo",{scale:.3,rotation:-20,opacity:0},{scale:1,rotation:0,opacity:1,duration:.9,ease:"back.out(1.8)"},st+.2);
+  tl.fromTo("#outro .logo",window.outro3?{scale:1.0,opacity:0}:{scale:.3,rotation:-20,opacity:0},{scale:1,rotation:0,opacity:1,duration:window.outro3?.25:.9,ease:"back.out(1.8)"},st+(window.outro3?.95:.2));
   document.querySelectorAll("#outro .a").forEach((x,i)=>tl.fromTo(x,{opacity:0,y:30},{opacity:1,y:0,duration:.6,ease:"power3.out"},st+.8+i*.35));
   tl.fromTo("#outro .sub .yt",{scale:1},{scale:1.08,duration:.35,ease:"sine.inOut",yoyo:true,repeat:5},st+2.6);
 }
