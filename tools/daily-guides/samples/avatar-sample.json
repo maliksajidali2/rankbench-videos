@@ -1,0 +1,96 @@
+{
+ "topic": "Can This Free App Control Your Mac by Voice?",
+ "case": "opensky review",
+ "strap": "AI tool review",
+ "chapters": [
+  "What it is",
+  "How it works",
+  "Good and bad",
+  "Who it is for"
+ ],
+ "outro": "Honest reviews of AI tools and GitHub finds",
+ "outro_line": "What would you ask it to do first? Tell us in the comments, and subscribe for more.",
+ "scenes": [
+  {
+   "title": "You talk. It clicks.",
+   "kind": "burst",
+   "typed": "Can a free app control your Mac by voice?",
+   "big": "You talk. It clicks.",
+   "line": "Can a free app really control your Mac by voice? You talk, and it does the clicking for you.",
+   "cues": [
+    "You"
+   ]
+  },
+  {
+   "title": "Free and open",
+   "chapter": "What it is",
+   "kind": "slam",
+   "kicker": "The app is",
+   "word": "FREE",
+   "chips": [
+    "Open source",
+    "Mac, Windows, Linux",
+    "Voice or text"
+   ],
+   "line": "The app is free. It is open source, it runs on Mac, Windows and Linux, and you can talk to it or type.",
+   "cues": [
+    "free",
+    "open",
+    "Mac",
+    "talk"
+   ]
+  },
+  {
+   "title": "How fast is it?",
+   "chapter": "How it works",
+   "kind": "count",
+   "value": "266",
+   "unit": "ms",
+   "label": "for a spoken \u201cscroll down\u201d",
+   "note": "The author\u2019s own test, on an M3 Max Mac",
+   "line": "Is it quick? In the author's own test, a spoken scroll down took 266 milliseconds. Bigger requests take longer.",
+   "cues": [
+    "took",
+    "Bigger"
+   ]
+  },
+  {
+   "title": "Free app, paid AI",
+   "chapter": "Good and bad",
+   "kind": "receipt",
+   "rows": [
+    [
+     "DeepSeek V4.1 Flash, off-peak",
+     "$0.02"
+    ],
+    [
+     "Gemini 4 Neon, OpenRouter",
+     "$0.55"
+    ],
+    [
+     "GPT-Realtime-2.1, OpenAI",
+     "$1.33"
+    ]
+   ],
+   "note": "Per hour. The author\u2019s estimate for 30 short commands.",
+   "line": "The app is free, but a paid API key is not. The author's estimate runs from two cents an hour with DeepSeek, to one dollar thirty-three with OpenAI's realtime model.",
+   "cues": [
+    "two",
+    "DeepSeek",
+    "one"
+   ]
+  },
+  {
+   "title": "Our verdict",
+   "chapter": "Who it is for",
+   "kind": "stamp",
+   "word": "WORTH TRYING",
+   "note": "Based on the project\u2019s public page. We have not tested it.",
+   "line": "Our verdict: worth trying. Start with the built-in commands. They need no account.",
+   "cues": [
+    "worth",
+    "Start"
+   ]
+  }
+ ]
+}
