@@ -105,15 +105,15 @@ def tidy(x):
     for key in ('fields', 'data', 'props', 'content', 'visual', 'layout', 'params', 'picture'):   # some models nest the fields
         if isinstance(x.get(key), dict): x = {**x.pop(key), **x}
     if isinstance(x.get('kind'), dict): x = {**x.pop('kind'), **x}
-    k = str(x.get('kind') or x.get('type') or '')
-    if isinstance(x.get(k), dict): x = {**x[k], **x}
+    k = str(x.get('kind') or x.get('type') or '').strip().lower(); k = {'alert': 'alerts', 'door': 'doors', 'card': 'cards', 'spec': 'specs'}.get(k, k)
+    if isinstance(x.get(k), dict): x = {**x, **{a: b for a, b in x[k].items() if a not in ('title', 'line', 'kind')}}   # {"cards": {"cards": [...]}}
     sc = {'kind': k, 'title': clean(x['title'])[:60], 'line': clean(x['line'])}
     try:
         f = fields(k, {**x, **sc}); probe = {**sc, **f}; got = spoken(probe)
         assert not got or sum(j is not None for j in got) * (1 if k == 'doors' else 2 if k == 'film' else 3) >= len(got), f'the line does not name the items {got}'
         return probe
     except Exception as e:
-        if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]}')
+        if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]} | {json.dumps({a: b for a, b in x.items() if a not in ("title", "line")}, ensure_ascii=False)[:260]}')
         return {**sc, 'kind': 'write', **fields('write', {**sc, 'phrase': x.get('phrase') or ''})}
 
 
