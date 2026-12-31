@@ -244,7 +244,7 @@ def picture(s, tall=False):
     if k == 'stamp':
         return f'<div class="x-paper"><div class="x-stamp{" skip" if "SKIP" in s["word"].upper() else " wait" if "WAIT" in s["word"].upper() else ""}" style="{z(s["word"], 1010, 780, 128)}">{esc(s["word"])}</div><div class="x-note">{esc(s["note"])}</div></div>'
     if k == 'write':
-        ws = s['phrase'].split(); m = max(1, len(ws) - max(1, round(len(ws) * .4)))
+        ws = s['phrase'].split(); m = max(1, len(ws) - (3 if len(ws) > 8 else max(1, round(len(ws) * .4))))
         w = lambda v: ' '.join(f'<span class="wd">{esc(x)}</span>' for x in v)
         return f'<div class="x-write" style="{z(s["phrase"], 1560, 920, 150 if not tall else 130, (2 if len(ws) < 9 else 3) if not tall else 6)}">{w(ws[:m])} <span class="x-mk"><u></u>{w(ws[m:])}</span></div>'
     raise ValueError(k)
