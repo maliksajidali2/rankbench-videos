@@ -144,7 +144,7 @@ def build(src,portrait=False,pick=None,out=None):
  body=[];js=[];srt=[];n=len(sc)
  def stamp(x):return f'{int(x//3600):02}:{int(x%3600//60):02}:{int(x%60):02},{int(x*1000%1000):03}'
  fx=[]
- if AV:PR.plan(d,sc,timing,t,total)
+ if AV:PR.plan(d,sc,timing,t,total,portrait)
  if V2:
   b,j,f=S2.cold_open(d,next((x.get('big') for x in sc if x.get('kind')=='hook'),''));body.append(b);js+=j;fx+=f
   for g,(gs,pa,nx) in enumerate(gaps):
