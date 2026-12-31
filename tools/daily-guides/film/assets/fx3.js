@@ -57,7 +57,7 @@
         tl.fromTo(r, { backgroundColor: '#2f6bff00' }, { backgroundColor: '#2f6bff33', duration: .2, repeat: 1, yoyo: true, repeatDelay: L }, q[i] - .1); });
     },
     flow(tl, el, st, dur, q) {
-      const N = all(el, '.x-node'), pl = one(el, '.x-pulse'), ln = one(el, '.x-line i'), e = N.length - 1, ax = TALL ? 'y' : 'x', sc = TALL ? 'scaleY' : 'scaleX', d = (TALL ? 900 : 1340) / e;
+      const N = all(el, '.x-node'), pl = one(el, '.x-pulse'), ln = one(el, '.x-line i'), e = N.length - 1, ax = TALL ? 'y' : 'x', sc = TALL ? 'scaleY' : 'scaleX', d = (TALL ? 800 : 1340) / e;
       N.forEach((n, i) => { tl.fromTo(n, { opacity: 0, y: 50 }, { opacity: .5, y: 0, duration: .4, ease: 'power3.out' }, st + .15 + i * .08);
         const c = one(n, '.x-ic'); tl.to(n, { opacity: 1, duration: .15 }, q[i]).to(c, { backgroundColor: i === e ? '#0f4a37' : '#1c3a80', borderColor: i === e ? '#33d49a' : '#5b8cff', color: '#ffffff', duration: .2 }, q[i]).fromTo(c, { scale: 1 }, { scale: 1.16, duration: .16, repeat: 1, yoyo: true, ease: 'power2.out' }, q[i]);
         if (i) { const L = Math.min(.5, q[i] - q[i - 1]); tl.fromTo(pl, { [ax]: d * (i - 1) }, { [ax]: d * i, duration: L, ease: 'power2.inOut', immediateRender: false }, q[i] - L); tl.fromTo(ln, { [sc]: (i - 1) / e }, { [sc]: i / e, duration: L, ease: 'power2.inOut', immediateRender: i === 1 }, q[i] - L); } });

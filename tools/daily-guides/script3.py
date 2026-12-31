@@ -26,6 +26,12 @@ NOTE = 'Based on the project’s public page. We have not tested it.'
 clean = lambda t: re.sub(r'\s+([,.;:!?])(?=\s|$)', r'\1', ' '.join(re.sub(r'[|*_`]', ' ', str(t)).replace('\u2011', '-').replace('\u202f', ' ').split()))
 
 
+def one(v):
+    """The text of an item that may be wrapped in a list or an object."""
+    while isinstance(v, (list, dict)) and v: v = list(v.values())[-1] if isinstance(v, dict) else v[-1]
+    return v
+
+
 def pairs(v):
     """[[a, b], ...] from lists, dicts or 'a: b' strings."""
     if isinstance(v, dict): v = list(v.items())
@@ -46,15 +52,27 @@ def few(v, lo, hi, longest):
     return v
 
 
-def with_icon(v): return [[a if a in ICON else b if b in ICON else 'ai', b if a in ICON or b not in ICON else a] for a, b in v]
+PIC = [('phone|mobile|handheld|portab|anywhere', 'phone'), ('tv|screen|display|desktop|laptop|dock|visual|graphic|video|watch|game|title', 'screen'), ('famil|friend|people|team|multiplayer|user|kid', 'person'), ('fast|speed|time|hour|minute|schedul|daily|wait|performance', 'time'), ('search|find|research|look', 'search'),
+       ('chat|messag|mail|ask|answer|reply', 'chat'), ('code|develop|program|bug', 'code'), ('file|document|note|report|page|pdf', 'file'), ('photo|image|picture|design|camera', 'image'), ('voice|speak|talk|listen|audio|music', 'voice'), ('type|write|draft|text|word', 'type'), ('click|tap|choose|pick|select', 'click'),
+       ('connect|link|plug|install|charg|power', 'plug'), ('cloud|sync|online|server', 'cloud'), ('lock|private|secur|password|protect', 'lock'), ('save|download|store|storage|keep', 'save'), ('open|folder|start|launch', 'open'), ('warn|risk|limit', 'warn')]
+
+
+def with_icon(v):
+    """[[icon, label], ...]; a missing icon, or the same one everywhere, is chosen from the words of the label."""
+    v = [[a if a in ICON else b if b in ICON else '', b if a in ICON or b not in ICON else a] for a, b in v]
+    same = len({a for a, _ in v}) < len(v)
+    return [[(a if a not in ('', 'ai') and not same else next((i for w, i in PIC if re.search(rf'\b({w})', b, re.I)), a or 'ai')), b] for a, b in v]
 
 
 def phrase_of(line, title):
     """A short key sentence out of the line, for scenes without a picture of their own."""
     for cut in (r'(?<=[.!?;:])\s+', r'(?<=[.!?;:,])\s+'):
-        fit = [b for b in (b.strip(' ,;:.') for b in re.split(cut, line)) if 4 <= len(b.split()) <= 17 and len(b) <= 100]
+        bits = [b.strip(' ,;:.') for b in re.split(cut, line)]; bits = bits if ',' not in cut else bits[:1] + bits[-1:]   # a piece from the middle of a list reads as cut off
+        fit = [b for b in bits if 4 <= len(b.split()) <= 17 and len(b) <= 100]
+        fit = [re.sub(r'^(and|so|but|or|because|which means|while)\s+', '', b, flags=re.I) for b in fit]
         if fit: return (lambda b: b[0].upper() + b[1:])(max(fit, key=len))
-    return title
+    first = re.split(r',?\s+(?=(?:that|which|because|designed|so|with|while|when|where|and|but)\b)', line)[0].strip(' ,;:.')
+    return first if 4 <= len(first.split()) <= 17 and len(first) <= 100 else title
 
 
 def fields(k, x):
@@ -67,7 +85,7 @@ def fields(k, x):
     if k == 'film': return {'frames': few(with_icon(pairs(x['frames'])), 3, 5, 24)}
     if k == 'slam':
         w = clean(x['word']).upper().rstrip('.!'); assert 2 <= len(w) <= 13, 'big word'
-        return {'kicker': clean(x['kicker'])[:40], 'word': w, 'chips': few([clean(c) for c in x['chips']], 2, 3, 26)}
+        return {'kicker': clean(x['kicker'])[:40], 'word': w, 'chips': few([clean(one(c)) for c in x['chips']], 2, 3, 26)}
     if k == 'specs':
         v = few(pairs(x['rows']), 3, 4, 40); assert all(len(a) <= 14 for a, _ in v), 'long name'; return {'rows': v}
     if k == 'flow': return {'nodes': few(with_icon(pairs(x['nodes'])), 3, 4, 34)}
@@ -79,12 +97,12 @@ def fields(k, x):
         return {'value': m[1], 'unit': '' if m[1].endswith('%') and u in ('%', 'percent') else (u or m[2])[:10], 'label': clean(x['label'])[:60], 'note': clean(x.get('note') or '')[:70]}
     if k == 'receipt':
         v = few(pairs(x['rows']), 2, 3, 9); assert all(len(a) <= 34 and re.search(r'\d|free', b, re.I) for a, b in v), 'price rows'
-        return {'head': clean(x.get('head') or 'What it costs').upper()[:24], 'rows': v, 'note': clean(x.get('note') or 'Prices from the project page')[:60]}
+        return {'head': clean(x.get('head') or 'What it costs').upper()[:24], 'rows': v, 'note': clean(x['note'] if len(str(x.get('note') or '').split()) > 2 else 'Prices from the project page')[:60]}
     if k == 'toggle':
         rows = x['rows']; rows = few([clean(r if isinstance(r, str) else list(r.values())[0] if isinstance(r, dict) else r[-1]) for r in rows], 2, 2, 28)
         pic = lambda r: next((i for w, i in (('mic', 'mic'), ('voice', 'mic'), ('screen', 'screen'), ('file', 'file'), ('folder', 'open'), ('code', 'code'), ('chat', 'chat'), ('message', 'chat'), ('mail', 'chat'), ('phone', 'phone'), ('photo', 'image'), ('image', 'image'), ('key', 'lock'), ('password', 'lock'), ('account', 'person')) if w in r.lower()), 'plug')
         return {'label': clean(x['label'])[:34], 'rows': rows, 'badge': clean(x.get('badge') or 'shared')[:9].lower(), 'icons': [pic(r) for r in rows]}
-    if k == 'dialog': return {'asks': [a.rstrip('?.') + '?' for a in few([clean(a) for a in x['asks']], 2, 4, 30)]}
+    if k == 'dialog': return {'asks': [a.rstrip('?.') + '?' for a in few([clean(one(a)) for a in x['asks']], 2, 4, 30)]}
     if k == 'alerts':
         v = few(pairs(x['items']), 2, 2, 60); assert all(len(a) <= 40 for a, _ in v), 'long name'; return {'items': v}
     if k == 'doors':
@@ -95,7 +113,7 @@ def fields(k, x):
         t = (clean(x.get('word') or '') + ' ' + x['line']).lower()
         return {'title': 'Our verdict', 'word': 'SKIP IT' if re.search(r'\bskip it\b', clean(x.get('word') or '').lower()) else 'WAIT A BIT' if re.search(r'\bwait\b', t) else 'WORTH TRYING', 'note': NOTE}
     if k == 'write':
-        p = clean(x.get('phrase') or phrase_of(x['line'], x['title'])).rstrip('.')
+        p = clean(x.get('phrase') or phrase_of(x['line'], x['title'])).rstrip('.'); p = '' if norm(p) == norm(x['title']) else p   # the title is on screen already
         return {'phrase': p if 2 <= len(p.split()) <= 12 and len(p) <= 70 else phrase_of(x['line'], x['title'])}
     raise ValueError(f'unknown kind {k}')
 
@@ -105,15 +123,15 @@ def tidy(x):
     for key in ('fields', 'data', 'props', 'content', 'visual', 'layout', 'params', 'picture'):   # some models nest the fields
         if isinstance(x.get(key), dict): x = {**x.pop(key), **x}
     if isinstance(x.get('kind'), dict): x = {**x.pop('kind'), **x}
-    k = str(x.get('kind') or x.get('type') or '')
-    if isinstance(x.get(k), dict): x = {**x[k], **x}
+    k = str(x.get('kind') or x.get('type') or '').strip().lower(); k = {'alert': 'alerts', 'door': 'doors', 'card': 'cards', 'spec': 'specs'}.get(k, k)
+    if isinstance(x.get(k), dict): x = {**x, **{a: b for a, b in x[k].items() if a not in ('title', 'line', 'kind')}}   # {"cards": {"cards": [...]}}
     sc = {'kind': k, 'title': clean(x['title'])[:60], 'line': clean(x['line'])}
     try:
         f = fields(k, {**x, **sc}); probe = {**sc, **f}; got = spoken(probe)
         assert not got or sum(j is not None for j in got) * (1 if k == 'doors' else 2 if k == 'film' else 3) >= len(got), f'the line does not name the items {got}'
         return probe
     except Exception as e:
-        if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]}')
+        if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]} | {json.dumps({a: b for a, b in x.items() if a not in ("title", "line")}, ensure_ascii=False)[:260]}')
         return {**sc, 'kind': 'write', **fields('write', {**sc, 'phrase': x.get('phrase') or ''})}
 
 

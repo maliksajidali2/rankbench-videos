@@ -25,7 +25,9 @@ def plan(d, sc, timing, t, total, tall=False):
     SHOWS.append(dict(t=round(t + 1.1, 3), d=round(total - t - 1.1, 3), m='big', i='outro', c=1.1)); GEST.append(dict(t=round(t + 2.2, 3), d=2.6, h='wave', s=1))
 
 
-def cap(cs): return ' avcap' if any(s['m'] == 'big' and s['t'] - s.get('c', 0) <= cs < s['t'] + s['d'] for s in SHOWS) else ''
+def cap(cs):
+    m = [s['m'] for s in SHOWS if s['t'] - s.get('c', 0) <= cs < s['t'] + s['d']]
+    return ' avcap' if 'big' in m else ' pcap' if m else ''
 
 
 CSS = """
@@ -34,6 +36,7 @@ CSS = """
 #avatar.pip{left:1590px;top:724px;width:270px;height:270px}#avatar.pip #avbody{border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3a63c8,#14244d);border:6px solid var(--volt,#ffb547);box-shadow:0 18px 50px #000a}
 #avatar.pip svg{width:392px;height:490px;left:-67px;top:-28px}#avatar.pip canvas{width:258px;height:322px;left:0;top:-32px}
 .cap.avcap{left:80px;right:810px}
+.landscape .cap.pcap{left:350px;right:350px}   /* clear of the round window */
 #avatar.pip[data-kind=robot] svg{width:322px;height:402px;left:-32px;top:10px}
 /* vertical: large in the lower part, round window at the top right */
 .portrait #avatar.big{left:196px;top:1060px;width:688px;height:860px}.portrait #avatar.big svg{width:688px;height:860px}
