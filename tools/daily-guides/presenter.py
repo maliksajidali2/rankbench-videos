@@ -1,4 +1,4 @@
-# On-screen presenter (RB_AVATAR=cartoon or human, with RB_STYLE=v3). The mouth follows the finished voice track.
+# On-screen cartoon presenter (RB_AVATAR=cartoon with RB_STYLE=v3; Tech4U: T4U_AVATAR and T4U_STYLE). AVATAR_LOOK picks the character. The mouth follows the finished voice track.
 # Large beside the picture in the opening, the verdict and the outro; a small round window in the scenes between.
 # A scene may set "avatar": "big" | "pip" | "off" and "gesture": "palm" | "point" | "thumb" | "wave".
 import json, os, subprocess
@@ -31,7 +31,7 @@ def cap(cs): return ' avcap' if any(s['m'] == 'big' and s['t'] - s.get('c', 0) <
 CSS = """
 #avatar{position:absolute;z-index:15;visibility:hidden}#avbody{position:absolute;inset:0;transform-origin:50% 50%}#avatar svg,#avatar canvas{display:block;position:absolute}
 #avatar.big{left:1130px;top:130px;width:760px;height:950px}#avatar svg{overflow:visible}#avatar.big svg,#avatar.big canvas{width:760px;height:950px}
-#avatar.pip{left:1590px;top:724px;width:270px;height:270px}#avatar.pip #avbody{border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3a63c8,#14244d);border:6px solid #ffb547;box-shadow:0 18px 50px #000a}
+#avatar.pip{left:1590px;top:724px;width:270px;height:270px}#avatar.pip #avbody{border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3a63c8,#14244d);border:6px solid var(--volt,#ffb547);box-shadow:0 18px 50px #000a}
 #avatar.pip svg{width:392px;height:490px;left:-67px;top:-28px}#avatar.pip canvas{width:258px;height:322px;left:0;top:-32px}
 .cap.avcap{left:80px;right:810px}
 #avatar.pip[data-kind=robot] svg{width:322px;height:402px;left:-32px;top:10px}
@@ -52,8 +52,8 @@ def add(page, who, d, sc, timing, t, total, voice, film):
     for i, s in enumerate(sc):
         m = mode(i, s, len(sc))
         if tall: css += f'#s{i} .xv{{translate:0 -270px}}' if m == 'big' else f'#s{i} .title{{width:680px;font-size:64px}}' if m == 'pip' else ''
-        elif m == 'big': css += f'#s{i}{{scale:.66;transform-origin:40px 520px}}'
-        elif m == 'pip': css += f'#s{i}{{scale:.87;transform-origin:60px 140px}}'
+        elif m == 'big': css += f'#s{i} .xv{{scale:.66;transform-origin:40px 520px}}'
+        elif m == 'pip': css += f'#s{i} .xv{{scale:.87;transform-origin:60px 240px}}#s{i} .vis{{scale:.87;transform-origin:0 0}}'
     data = json.dumps(dict(segs=json.loads(out.read_text()), shows=SHOWS, gest=GEST, theme=d.get('avatar_theme'), look=d.get('avatar_look') or LOOKS[os.getenv('AVATAR_LOOK', 'robot')]))
     page = page.replace('</style>', css + '</style>', 1)
     k = page.rindex('<script>'); r = page.rindex('</div>', 0, k)   # the last thing inside #root

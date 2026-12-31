@@ -48,6 +48,8 @@ jobs:
         slot: [0, 1]
     env:
       RB_STYLE: v3   # mixed styles: another picture and sound for each scene (style3.py); v2 brings the previous style back
+      RB_AVATAR: cartoon   # on-screen presenter; remove the line to go without
+      AVATAR_LOOK: robot
       SFX_VOLUME: '1'   # v3 effects are already balanced against the voice; remove this line together with v3
     defaults:
       run:

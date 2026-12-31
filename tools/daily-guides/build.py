@@ -13,7 +13,7 @@ V2=os.getenv('RB_STYLE')=='v2'   # new motion style (cold open, write-on, chapte
 if V2:import style2 as S2
 V3=os.getenv('RB_STYLE')=='v3'   # mixed styles: a different picture, movement and sound for each scene (style3.py)
 if V3:import style3 as S3
-AV=os.getenv('RB_AVATAR','') if V3 else ''   # on-screen presenter: cartoon or human (presenter.py)
+AV=os.getenv('RB_AVATAR','') if V3 else ''   # on-screen cartoon presenter (presenter.py)
 if AV:import presenter as PR
 
 def esc(t):return html.escape(str(t),quote=True)
