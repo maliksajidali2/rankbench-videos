@@ -55,7 +55,11 @@ def add(page, who, d, sc, timing, t, total, voice, film):
     for i, s in enumerate(sc):
         m = mode(i, s, len(sc))
         if tall: css += f'#s{i} .xv{{translate:0 -270px}}' if m == 'big' else f'#s{i} .title{{width:680px;font-size:64px}}' if m == 'pip' else ''
-        elif m == 'big': css += f'#s{i} .xv{{scale:.66;transform-origin:40px 520px}}'
+        elif m == 'big':
+            css += f'#s{i} .xv{{scale:.66;transform-origin:40px 520px}}'
+            if s['kind'] == 'burst':   # a long question goes on two lines instead of shrinking
+                import style3
+                css += f'#s{i} .x-box{{{style3.size(s["typed"], 1230, 74, 2).rstrip(";")} !important;height:auto;white-space:normal;padding:44px 46px;align-items:flex-start;line-height:1.25}}#s{i} .x-box u{{top:48px}}'
         elif m == 'pip': css += f'#s{i} .xv{{scale:.87;transform-origin:60px 240px}}#s{i} .vis{{scale:.87;transform-origin:0 0}}'
     data = json.dumps(dict(segs=json.loads(out.read_text()), shows=SHOWS, gest=GEST, theme=d.get('avatar_theme'), look=d.get('avatar_look') or LOOKS[os.getenv('AVATAR_LOOK', 'robot')]))
     page = page.replace('</style>', css + '</style>', 1)
