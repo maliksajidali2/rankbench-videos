@@ -67,10 +67,12 @@ def with_icon(v):
 def phrase_of(line, title):
     """A short key sentence out of the line, for scenes without a picture of their own."""
     for cut in (r'(?<=[.!?;:])\s+', r'(?<=[.!?;:,])\s+'):
-        fit = [b for b in (b.strip(' ,;:.') for b in re.split(cut, line)) if 4 <= len(b.split()) <= 17 and len(b) <= 100]
+        bits = [b.strip(' ,;:.') for b in re.split(cut, line)]; bits = bits if ',' not in cut else bits[:1] + bits[-1:]   # a piece from the middle of a list reads as cut off
+        fit = [b for b in bits if 4 <= len(b.split()) <= 17 and len(b) <= 100]
         fit = [re.sub(r'^(and|so|but|or|because|which means|while)\s+', '', b, flags=re.I) for b in fit]
         if fit: return (lambda b: b[0].upper() + b[1:])(max(fit, key=len))
-    return title
+    first = re.split(r',?\s+(?=(?:that|which|because|designed|so|with|while|when|where|and|but)\b)', line)[0].strip(' ,;:.')
+    return first if 4 <= len(first.split()) <= 17 and len(first) <= 100 else title
 
 
 def fields(k, x):
@@ -111,7 +113,7 @@ def fields(k, x):
         t = (clean(x.get('word') or '') + ' ' + x['line']).lower()
         return {'title': 'Our verdict', 'word': 'SKIP IT' if re.search(r'\bskip it\b', clean(x.get('word') or '').lower()) else 'WAIT A BIT' if re.search(r'\bwait\b', t) else 'WORTH TRYING', 'note': NOTE}
     if k == 'write':
-        p = clean(x.get('phrase') or phrase_of(x['line'], x['title'])).rstrip('.')
+        p = clean(x.get('phrase') or phrase_of(x['line'], x['title'])).rstrip('.'); p = '' if norm(p) == norm(x['title']) else p   # the title is on screen already
         return {'phrase': p if 2 <= len(p.split()) <= 12 and len(p) <= 70 else phrase_of(x['line'], x['title'])}
     raise ValueError(f'unknown kind {k}')
 

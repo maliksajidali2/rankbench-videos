@@ -219,7 +219,7 @@ def picture(s, tall=False):
         rows = ''.join(f'<div class="x-row"><span class="x-k" style="width:{kw:.1f}em">{chars(a)}</span><span class="x-v"{" style=" + chr(34) + size(val, 860, 48, 1, True) + chr(34) if tall else ""}>{chars(b)}</span><span class="x-ok">✓</span></div>' for a, b in s['rows'])
         return f'<div class="x-term"><div class="x-bar"><i></i><i></i><i></i><span>specs</span></div><div class="x-rows"{"" if tall else " style=" + chr(34) + px + chr(34)}>{rows}</div></div>'
     if k == 'flow':
-        n = len(s['nodes']); at = lambda i: f'top:{480 + 900 * i / (n - 1):.0f}px' if tall else f'left:{90 + 1340 * i / (n - 1):.0f}px'
+        n = len(s['nodes']); at = lambda i: f'top:{480 + 800 * i / (n - 1):.0f}px' if tall else f'left:{90 + 1340 * i / (n - 1):.0f}px'
         return '<div class="x-flow"><div class="x-line"><i></i></div><div class="x-pulse"></div>' + ''.join(f'<div class="x-node" style="{at(i)}"><div class="x-ic">{icon(a)}</div><span style="{z(b, 370, 620, 58 if tall else 46, 2)}">{esc(b)}</span></div>' for i, (a, b) in enumerate(s['nodes'])) + '</div>'
     if k == 'cards':
         n = len(s['cards']); at = lambda j: f'left:{70 + 490 * (j % 2)}px;top:{520 + 490 * (j // 2)}px' if tall else f'left:{(1920 - n * 440 + 40) // 2 + 440 * j}px'

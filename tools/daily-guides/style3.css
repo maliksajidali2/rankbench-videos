@@ -49,7 +49,7 @@
 .portrait .x-film{top:660px}.portrait .x-fr{left:179px}
 .portrait .x-kick{top:520px}.portrait .x-word{top:640px}.portrait .x-chips{top:1090px;flex-direction:column;align-items:center;gap:24px}
 .portrait .x-term{left:40px;top:540px;width:1000px;height:auto}.portrait .x-rows{padding:14px 44px}.portrait .x-row{height:178px;flex-wrap:wrap;align-content:center;position:relative}.portrait .x-k{width:100%!important;font-size:36px;margin-bottom:8px}.portrait .x-ok{position:absolute;right:0;top:34px;font-size:44px}
-.portrait .x-line{left:210px;top:570px;width:10px;height:900px}.portrait .x-line i{width:100%;background:linear-gradient(180deg,#2f6bff,#ffb547);transform-origin:top}.portrait .x-node{left:115px;width:900px;display:flex;align-items:center;gap:50px;text-align:left}.portrait .x-node .x-ic{width:200px;height:200px;margin:0;padding:50px;flex:none}.portrait .x-node span{margin:0}.portrait .x-pulse{left:190px;top:555px}
+.portrait .x-line{left:210px;top:570px;width:10px;height:800px}.portrait .x-line i{width:100%;background:linear-gradient(180deg,#2f6bff,#ffb547);transform-origin:top}.portrait .x-node{left:115px;width:900px;display:flex;align-items:center;gap:50px;text-align:left}.portrait .x-node .x-ic{width:200px;height:200px;margin:0;padding:50px;flex:none}.portrait .x-node span{margin:0}.portrait .x-pulse{left:190px;top:555px}
 .portrait .x-card{width:450px;height:450px}.portrait .x-hole{width:450px;height:450px}.portrait .x-card h3{margin-top:30px}
 .portrait .x-count{top:680px;padding:0 60px}
 .portrait .x-dlg{left:40px;top:640px}.portrait .x-cur{left:870px;top:1020px}.portrait .x-eg{top:1140px}
