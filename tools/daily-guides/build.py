@@ -13,6 +13,8 @@ V2=os.getenv('RB_STYLE')=='v2'   # new motion style (cold open, write-on, chapte
 if V2:import style2 as S2
 V3=os.getenv('RB_STYLE')=='v3'   # mixed styles: a different picture, movement and sound for each scene (style3.py)
 if V3:import style3 as S3
+AV=os.getenv('RB_AVATAR','') if V3 else ''   # on-screen cartoon presenter (presenter.py)
+if AV:import presenter as PR
 
 def esc(t):return html.escape(str(t),quote=True)
 
@@ -142,6 +144,7 @@ def build(src,portrait=False,pick=None,out=None):
  body=[];js=[];srt=[];n=len(sc)
  def stamp(x):return f'{int(x//3600):02}:{int(x%3600//60):02}:{int(x%60):02},{int(x*1000%1000):03}'
  fx=[]
+ if AV:PR.plan(d,sc,timing,t,total,portrait)
  if V2:
   b,j,f=S2.cold_open(d,next((x.get('big') for x in sc if x.get('kind')=='hook'),''));body.append(b);js+=j;fx+=f
   for g,(gs,pa,nx) in enumerate(gaps):
@@ -156,7 +159,7 @@ def build(src,portrait=False,pick=None,out=None):
    srt.append(f'{len(srt)+1}\n{stamp(cs)} --> {stamp(ce)}\n{" ".join(w for w,_,_ in c)}\n\n')
    cid=f'c{len(srt)}'
    spans=''.join(f'<span class="w" id="{cid}w{j}">{esc(w)}</span> ' for j,(w,_,_) in enumerate(c))
-   body.append(f'<div id="{cid}" class="clip cap" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>')
+   body.append(f'<div id="{cid}" class="clip cap%s" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>'%(PR.cap(cs) if AV else ''))
    js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:14}},{{opacity:1,y:0,duration:.18}},{cs:.3f});')
    for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
  if V3:
@@ -193,6 +196,7 @@ def build(src,portrait=False,pick=None,out=None):
  if V3:page=page.replace('</style>',(Path(__file__).parent/'style3.css').read_text()+'</style>').replace('<script src="assets/transitions.js"></script>','<script src="assets/transitions.js"></script>\n<script src="assets/fx3.js"></script>').replace('function outro(st){','function outro(st){if(window.outro3)outro3(tl,st);')
  page=(page.replace('%CUTS%',cuts).replace('%OUTRO%',f'{t:.3f}').replace('%W%',str(W)).replace('%H%',str(H)).replace('%TOTAL%',f'{total:.3f}')
   .replace('%BODY%','\n'.join(body)).replace('%JS%','\n'.join(js)).replace('%ORIENT%','portrait' if portrait else 'landscape'))
+ if AV:page=PR.add(page,AV,d,sc,timing,t,total,src.with_name(tag+'.voice.wav'),film)
  (film/'index.html').write_text(page)
  src.with_name(tag+'.srt').write_text(''.join(srt))
  print(f'{n} scenes, {total:.1f}s')
