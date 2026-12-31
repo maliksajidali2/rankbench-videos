@@ -18,7 +18,8 @@
 # Sounds: sfx/*.wav, made with Earshot (github.com/Leonxlnx/earshot; what it renders is free for any use).
 import html, re, wave
 from pathlib import Path
-import numpy as np
+try: import numpy as np
+except ImportError: np = None   # the script writer only needs the names of the pictures, before the tools are installed
 
 SR = 48000
 GAP = 1.1        # quiet moment for a chapter change; the picture overlaps both neighbours by OVER
