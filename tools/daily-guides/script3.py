@@ -15,15 +15,15 @@ HELP = f"""Each scene has a picture in "kind" plus that picture's fields. Pick t
 - receipt: {{"head": 2 or 3 words, "rows": 2 or 3 pairs [thing, price], "note": where the prices come from}} ONLY when the fact sheet gives at least 2 prices
 - toggle: {{"label": the setting or permission in 2 to 4 words, "rows": 2 things it then reaches, 1 to 3 words each, "badge": 1 word such as "shared"}} ONLY for access or data it gets
 - dialog: {{"asks": 2 to 4 questions of 2 to 4 words}} ONLY when the fact sheet says it asks for approval before doing something
-- alerts: {{"items": exactly 2 pairs [limit or risk of 2 to 5 words, detail of 3 to 7 words]}}
-- doors: {{"left": ["Try it if", 4 to 9 words], "right": ["Skip it if", 4 to 9 words]}} for who it suits
+- alerts: {{"items": exactly 2 pairs [limit or risk of 2 to 5 words, detail of 3 to 7 words]}} ONLY for two limits, problems or risks, never for good news
+- doors: {{"left": ["Try it if", 4 to 9 words], "right": ["Skip it if", 4 to 9 words]}} for who it suits (part 2 only; the line says both "Try it if" and "Skip it if")
 - write: {{"phrase": one memorable takeaway of 5 to 9 words}} for a single idea that needs no list
 - stamp: {{"word": "WORTH TRYING", "WAIT A BIT" or "SKIP IT"}} (the verdict, last scene of part 2 only)
 Icons: {ICONS}."""
 ONCE = {'burst', 'slam', 'film', 'count', 'receipt', 'toggle', 'dialog', 'doors', 'stamp'}
 NOTE = 'Based on the project’s public page. We have not tested it.'
 
-clean = lambda t: ' '.join(re.sub(r'[|*_`]', ' ', str(t)).split())
+clean = lambda t: re.sub(r'\s+([,.;:!?])(?=\s|$)', r'\1', ' '.join(re.sub(r'[|*_`]', ' ', str(t)).replace('\u2011', '-').replace('\u202f', ' ').split()))
 
 
 def pairs(v):
@@ -109,7 +109,7 @@ def tidy(x):
     sc = {'kind': k, 'title': clean(x['title'])[:60], 'line': clean(x['line'])}
     try:
         f = fields(k, {**x, **sc}); probe = {**sc, **f}; got = spoken(probe)
-        assert not got or sum(j is not None for j in got) * 2 >= len(got), 'the line does not name the items'
+        assert not got or sum(j is not None for j in got) * (1 if k == 'doors' else 3) >= len(got), f'the line does not name the items {got}'
         return probe
     except Exception as e:
         if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]}')
@@ -119,12 +119,13 @@ def tidy(x):
 def plain(x): return tidy({'kind': 'write', 'title': x['title'], 'line': x['line']})
 
 
-def vary(rows, new):
+def vary(rows, new, first=False):
     """Keep pictures varied: the special ones once per video, the others at most twice, never two alike in a row. Returns the faults."""
     faults, before = [], [r['kind'] for r in rows]
     for i, s in enumerate(new):
         k = s['kind']
         if k == 'write': before.append(k); continue
+        if first and k in ('doors', 'stamp'): faults.append(f'{k} belongs in part 2'); new[i] = plain(s); before.append('write'); continue
         if k in before[-1:] or before.count(k) >= (1 if k in ONCE else 2): faults.append(f'{k} used too often'); new[i] = plain(s)
         before.append(new[i]['kind'])
     return faults
@@ -132,5 +133,5 @@ def vary(rows, new):
 
 def closing(question, facts_ok):
     q = clean(question or '')
-    if not (q.endswith('?') and 4 <= len(q.split()) <= 16 and facts_ok(q)): q = 'Would you use it?'
+    if not (q.endswith('?') and 4 <= len(q.split()) <= 16 and facts_ok(q)): print('closing question not used:', repr(question)); q = 'Would you use it?'
     return f'{q} Tell us in the comments, and subscribe for more honest AI tool reviews.'

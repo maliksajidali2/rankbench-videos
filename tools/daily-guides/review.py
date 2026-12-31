@@ -41,7 +41,7 @@ END OF FACT SHEET
 Already covered, do not repeat: {[r['title'] + ': ' + r['line'] for r in rows]}
 {kinds_help}
 {variety if V3 else 'Do not use the map, form or quote kinds. Use bars only with numbers from the fact sheet.'}
-Return JSON only: an object with key scenes containing exactly {'eight' if V3 else 'ten'} objects, each with title (a specific 2 to 5 word phrase), line (one natural spoken passage of 14 to 26 words), kind, and that kind's fields{HEAD if part == 0 else (', plus a key "question": a short question to viewers about their own use, 5 to 12 words' if V3 else '')}."""
+Return JSON only: an object with key scenes containing exactly {'eight' if V3 else 'ten'} objects, each with title (a specific 2 to 5 word phrase), line (one natural spoken passage of 14 to 26 words), kind, and that kind's fields{HEAD if part == 0 else (', plus a top-level key "question" next to scenes: a short question that asks viewers how they would use it, 5 to 12 words ending in a question mark (for example "Which job would you hand to it first?")' if V3 else '')}."""
 
         tries = [0]
 
@@ -77,7 +77,7 @@ Return JSON only: an object with key scenes containing exactly {'eight' if V3 el
                 seen |= {x['title'].lower(), x['line']}; good.append(x)
             vague = [x['title'] for x in good if re.search(r'\b(problem it solves|who built it|final|call to action|star count|key features|overview|step (one|two|three))\b', x['title'], re.I)]
             if len(vague) > 1: faults += [f'vague title {t}' for t in vague]
-            if V3: good_faults = S3.vary(rows, good); faults += good_faults if strict and len(good_faults) > 1 else []
+            if V3: good_faults = S3.vary(rows, good, not part); faults += good_faults if strict and len(good_faults) > 1 else []
             points = sum(1 for x in good if x['kind'] in ('point', 'write'))
             if points > 4: faults.append(f'{points} plain scenes')
             if len(good) < ((6 if part else 7) if V3 else (7 if part else 8)) or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
