@@ -128,7 +128,7 @@ def auto_cues(s):
 
 def settle(q, kind, st, dur):
     """Keep cue times apart and inside the scene, so that every item is seen landing."""
-    lo = st + {'burst': 1.9, 'slam': 1.2, 'count': .9, 'stamp': .8}.get(kind, .5); hi = st + dur - {'count': 2.0}.get(kind, 1.0); gap = .3; out = []
+    lo = st + {'burst': 1.9, 'slam': 1.2, 'count': .9, 'stamp': .8}.get(kind, .5); hi = st + dur - {'count': 2.0, 'specs': 2.1, 'duel': 2.1}.get(kind, 1.0); gap = .3; out = []
     for i, t in enumerate(q): out.append(max(t, lo if not out else out[-1] + gap))
     for i in range(len(out) - 1, -1, -1): out[i] = min(out[i], hi - gap * (len(out) - 1 - i))
     return [round(t, 3) for t in out]
