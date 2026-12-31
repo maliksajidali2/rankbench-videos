@@ -4,7 +4,7 @@ import json, re
 from style3 import ICON, KINDS, NUM, norm, spoken
 
 ICONS = ' '.join(k for k in ICON if k != 'mic')
-HELP = f"""Each scene has a picture in "kind" plus that picture's fields. Pick the picture that SHOWS what the line says. Every on-screen item must be named in the line, with the same words and in the same order, because it appears when the word is spoken. Keep on-screen texts short.
+HELP = f"""Each scene has a picture in "kind" plus that picture's fields. Pick the picture that SHOWS what the line says. Every on-screen item must be named in the line, with the same words and in the same order, because it appears when the word is spoken (for the line "It can open apps, click buttons and type for you" the frames are [["open", "Open apps"], ["click", "Click buttons"], ["type", "Type for you"]]). Keep on-screen texts short, and never put a command, file name or code in a line.
 - burst: {{"typed": the question of 6 to 12 words, "big": the answer in 3 to 6 words}} (scene 1 of part 1 only)
 - film: {{"frames": 3 to 5 pairs [icon, action of 1 to 3 words]}} for a list of things it can do
 - slam: {{"kicker": 2 to 5 words leading up to the word, "word": ONE strong word such as "FREE", at most 12 letters, "chips": 2 or 3 facts of 1 to 3 words}} for its biggest advantage
@@ -20,7 +20,7 @@ HELP = f"""Each scene has a picture in "kind" plus that picture's fields. Pick t
 - write: {{"phrase": one memorable takeaway of 5 to 9 words}} for a single idea that needs no list
 - stamp: {{"word": "WORTH TRYING", "WAIT A BIT" or "SKIP IT"}} (the verdict, last scene of part 2 only)
 Icons: {ICONS}."""
-ONCE = {'burst', 'slam', 'film', 'count', 'receipt', 'toggle', 'dialog', 'doors', 'stamp'}
+ONCE = {'specs', 'flow', 'burst', 'slam', 'film', 'count', 'receipt', 'toggle', 'dialog', 'doors', 'stamp'}
 NOTE = 'Based on the project’s public page. We have not tested it.'
 
 clean = lambda t: re.sub(r'\s+([,.;:!?])(?=\s|$)', r'\1', ' '.join(re.sub(r'[|*_`]', ' ', str(t)).replace('\u2011', '-').replace('\u202f', ' ').split()))
@@ -51,9 +51,10 @@ def with_icon(v): return [[a if a in ICON else b if b in ICON else 'ai', b if a 
 
 def phrase_of(line, title):
     """A short key sentence out of the line, for scenes without a picture of their own."""
-    bits = [b.strip(' ,;:.') for b in re.split(r'(?<=[.!?;:])\s+', line)]
-    fit = [b for b in bits if 4 <= len(b.split()) <= 10]
-    return max(fit, key=len) if fit else title
+    for cut in (r'(?<=[.!?;:])\s+', r'(?<=[.!?;:,])\s+'):
+        fit = [b for b in (b.strip(' ,;:.') for b in re.split(cut, line)) if 4 <= len(b.split()) <= 17 and len(b) <= 100]
+        if fit: return (lambda b: b[0].upper() + b[1:])(max(fit, key=len))
+    return title
 
 
 def fields(k, x):
@@ -71,7 +72,7 @@ def fields(k, x):
         v = few(pairs(x['rows']), 3, 4, 40); assert all(len(a) <= 14 for a, _ in v), 'long name'; return {'rows': v}
     if k == 'flow': return {'nodes': few(with_icon(pairs(x['nodes'])), 3, 4, 34)}
     if k == 'cards':
-        v = few(pairs(x['cards']), 3, 4, 52); assert all(len(a) <= 20 for a, _ in v), 'long name'; return {'cards': v}
+        v = few(pairs(x['cards']), 2, 4, 52); assert all(len(a) <= 20 for a, _ in v), 'long name'; return {'cards': v}
     if k == 'count':
         v = clean(x['value']); u = clean(x.get('unit') or '')
         m = re.fullmatch(r'(\D?[\d.,]+[KMB%+]?)\s*(\w{0,10})', v); assert m and len(m[1]) <= 7, 'number'
@@ -92,7 +93,7 @@ def fields(k, x):
         few([l, r], 2, 2, 80); return {'left': l, 'right': r}
     if k == 'stamp':
         t = (clean(x.get('word') or '') + ' ' + x['line']).lower()
-        return {'word': 'SKIP IT' if re.search(r'\bskip it\b', clean(x.get('word') or '').lower()) else 'WAIT A BIT' if re.search(r'\bwait\b', t) else 'WORTH TRYING', 'note': NOTE}
+        return {'title': 'Our verdict', 'word': 'SKIP IT' if re.search(r'\bskip it\b', clean(x.get('word') or '').lower()) else 'WAIT A BIT' if re.search(r'\bwait\b', t) else 'WORTH TRYING', 'note': NOTE}
     if k == 'write':
         p = clean(x.get('phrase') or phrase_of(x['line'], x['title'])).rstrip('.')
         return {'phrase': p if 2 <= len(p.split()) <= 12 and len(p) <= 70 else phrase_of(x['line'], x['title'])}
@@ -109,7 +110,7 @@ def tidy(x):
     sc = {'kind': k, 'title': clean(x['title'])[:60], 'line': clean(x['line'])}
     try:
         f = fields(k, {**x, **sc}); probe = {**sc, **f}; got = spoken(probe)
-        assert not got or sum(j is not None for j in got) * (1 if k == 'doors' else 3) >= len(got), f'the line does not name the items {got}'
+        assert not got or sum(j is not None for j in got) * (1 if k == 'doors' else 2 if k == 'film' else 3) >= len(got), f'the line does not name the items {got}'
         return probe
     except Exception as e:
         if k not in ('write', 'point'): print(f'picture {k!r} becomes write ({e}): {sc["title"]}')
@@ -117,6 +118,13 @@ def tidy(x):
 
 
 def plain(x): return tidy({'kind': 'write', 'title': x['title'], 'line': x['line']})
+
+
+def told(line, before):
+    """Does an earlier line already say most of this?"""
+    bag = lambda t: {norm(w)[:6] for w in t.split() if len(norm(w)) > 3}
+    a = bag(line)
+    return any(len(a & bag(b)) >= .6 * max(1, min(len(a), len(bag(b)))) for b in before)
 
 
 def vary(rows, new, first=False):

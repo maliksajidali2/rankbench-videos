@@ -59,9 +59,11 @@ Return JSON only: an object with key scenes containing exactly {'eight' if V3 el
             starry = lambda x: bool(re.search(r'\bstars?\b', json.dumps(x, ensure_ascii=False), re.I))
             stars = any(starry(r) for r in rows)
             told = {n for r in rows for n in numbers(r['line']) if len(n) > 2}   # figures part 1 already gave
+            if V3 and part and batch: batch[-1] = tidy({**batch[-1], 'kind': 'stamp'})
             for x in batch:
                 mine = {n for n in numbers(x['line']) if len(n) > 2}
                 if part and mine and mine <= told: continue
+                if V3 and S3.told(x['line'], [r['line'] for r in rows + good]): faults.append(f"already said: {x['line'][:60]}"); continue
                 x['title'] = x['title'][:60]
                 if x['kind'] in ('map', 'form', 'quote', 'search', 'timeline'): x = as_point(x)
                 if x['kind'] == 'compare': x['bad'] = 'none'
@@ -79,7 +81,7 @@ Return JSON only: an object with key scenes containing exactly {'eight' if V3 el
             if len(vague) > 1: faults += [f'vague title {t}' for t in vague]
             if V3: good_faults = S3.vary(rows, good, not part); faults += good_faults if strict and len(good_faults) > 1 else []
             points = sum(1 for x in good if x['kind'] in ('point', 'write'))
-            if points > 4: faults.append(f'{points} plain scenes')
+            if points > (3 if V3 else 4): faults.append(f'{points} plain scenes')
             if len(good) < ((6 if part else 7) if V3 else (7 if part else 8)) or (strict and (len(faults) > 1)): raise ValueError('; '.join(faults)[:300])
             batch = good
             if V3 and part and not re.search(r'\b(verdict|worth|wait|skip)\b', batch[-1]['line'], re.I): raise ValueError('the last scene is not a verdict')

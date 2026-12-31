@@ -129,7 +129,10 @@ def auto_cues(s):
 def settle(q, kind, st, dur):
     """Keep cue times apart and inside the scene, so that every item is seen landing."""
     lo = st + {'burst': 1.9, 'slam': 1.2, 'count': .9, 'stamp': .8}.get(kind, .5); hi = st + dur - {'count': 2.0, 'specs': 2.1, 'duel': 2.1}.get(kind, 1.0); gap = .3; out = []
-    for i, t in enumerate(q): out.append(max(t, lo if not out else out[-1] + gap))
+    late = st + {'burst': 6.0, 'write': 9, 'slam': 3.0, 'count': 3.0, 'stamp': 4.0}.get(kind, 1.7)   # never leave the screen empty while the line works up to the first item
+    for i, t in enumerate(q):
+        t = min(t, late) if not i else min(t, out[-1] + 3.0) if len(q) < 3 and kind != 'stamp' else t
+        out.append(max(t, lo if not out else out[-1] + gap))
     for i in range(len(out) - 1, -1, -1): out[i] = min(out[i], hi - gap * (len(out) - 1 - i))
     return [round(t, 3) for t in out]
 
@@ -241,9 +244,9 @@ def picture(s, tall=False):
     if k == 'stamp':
         return f'<div class="x-paper"><div class="x-stamp{" skip" if "SKIP" in s["word"].upper() else " wait" if "WAIT" in s["word"].upper() else ""}" style="{z(s["word"], 1010, 780, 128)}">{esc(s["word"])}</div><div class="x-note">{esc(s["note"])}</div></div>'
     if k == 'write':
-        ws = s['phrase'].split(); m = max(1, len(ws) - max(1, round(len(ws) * .4)))
+        ws = s['phrase'].split(); m = max(1, len(ws) - (3 if len(ws) > 8 else max(1, round(len(ws) * .4))))
         w = lambda v: ' '.join(f'<span class="wd">{esc(x)}</span>' for x in v)
-        return f'<div class="x-write" style="{z(s["phrase"], 1560, 920, 150 if not tall else 130, 2 if not tall else 5)}">{w(ws[:m])} <span class="x-mk"><u></u>{w(ws[m:])}</span></div>'
+        return f'<div class="x-write" style="{z(s["phrase"], 1560, 920, 150 if not tall else 130, (2 if len(ws) < 9 else 3) if not tall else 6)}">{w(ws[:m])} <span class="x-mk"><u></u>{w(ws[m:])}</span></div>'
     raise ValueError(k)
 
 
