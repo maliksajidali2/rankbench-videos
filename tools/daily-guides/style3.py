@@ -195,7 +195,7 @@ def chapter(i, st, number, name):
 
 # ---------------------------------------------------------------- sound track
 # trims so that small sounds stay clear next to the voice (about 8 dB under it) and big ones do not cover it; mix with SFX_VOLUME=1
-TRIM = dict(key=4, tw=4, lk=2.5, clock=3, tick=6, shutter=4, deal=3, rip=6, crumple=8, page=5, slidep=8, enter=3, burst=3, click=3, wood=3, whoosh=-2, breath=-9, slam=-5, stamp=-5, sub=-7, logohit=-3)
+TRIM = dict(key=-4, tw=-4, lk=-5, clock=3, tick=6, shutter=4, deal=3, rip=6, crumple=8, page=5, slidep=8, enter=3, burst=3, click=3, wood=3, whoosh=-2, breath=-9, slam=-5, stamp=-5, sub=-7, logohit=-3)
 
 
 def write_sfx(path, events, total):
