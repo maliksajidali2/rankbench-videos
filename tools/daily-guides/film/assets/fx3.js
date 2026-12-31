@@ -2,6 +2,7 @@
 // composition time, so any frame can be rendered in any order. q holds the times the cue words are spoken.
 (function () {
   const seekers = [], clamp = (x) => Math.min(1, Math.max(0, x)), P = (t, a, b) => clamp((t - a) / (b - a));
+  const W = window.__W || 1920, H = window.__H || 1080, TALL = H > W;
   const io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), out = (x) => 1 - Math.pow(1 - x, 4);
   let last = -1; const run = (t) => { if (t !== last) { last = t; seekers.forEach((f) => f(t)); } };
   window.addEventListener('hf-seek', (e) => run(e.detail.time)); window.__onTime = window.__onTime || []; window.__onTime.push(run);
@@ -22,7 +23,9 @@
     burst(tl, el, st, dur, q) {
       const ch = all(el, '.q'), at = q[0], box = one(el, '.x-box'), b = all(el, '.g'), r = rand(77);
       tl.fromTo(box, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .2 }, st); type(tl, ch, st + .3, Math.max(1.4, at - .35 - st) - .3);
-      const u = one(el, '.x-box u'), T = Math.max(1.4, at - .35 - st) - .3; ch.forEach((c, i) => tl.set(u, { x: c.offsetLeft + c.offsetWidth + 6 }, st + .3 + T * i / ch.length)); tl.fromTo(u, { x: ch[0].offsetLeft }, { x: ch[0].offsetLeft, duration: .01 }, st);
+      // the caret follows the last typed letter (measured on every frame, because the font may load after this runs)
+      const u = one(el, '.x-box u'), T = Math.max(1.4, at - .35 - st) - .3;
+      seekers.push((t) => { if (t < st - .1 || t > at + 1) return; const c = ch[Math.min(ch.length - 1, Math.floor(clamp((t - st - .3) / T) * ch.length))], on = t > st + .3; u.style.transform = `translate(${c.offsetLeft + (on ? c.offsetWidth + 6 : 0)}px,${c.offsetTop - ch[0].offsetTop}px)`; });
       ch.forEach((c) => { const a = r() * 6.28, d = 420 + r() * 700;
         tl.to(c, { x: Math.cos(a) * d, y: Math.sin(a) * d * .6, rotation: r() * 500 - 250, scale: .8 + r() * 1.6, duration: .7, ease: 'power3.out' }, at).to(c, { opacity: 0, duration: .3 }, at + .4); });
       tl.to(box, { scale: 1.5, opacity: 0, duration: .3, ease: 'power2.out' }, at);
@@ -39,8 +42,9 @@
     },
     slam(tl, el, st, dur, q) {
       const cv = one(el, '.x-cv'), g = cv.getContext('2d'), w = one(el, '.x-word'), r = rand(5), hit = q[0], txt = w.textContent, from = Math.max(0, st - .1); let D = null;
-      const init = () => { D = dots((c) => { c.font = '700 380px "Instrument Sans"'; c.letterSpacing = '-11px'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffb547'; c.fillText(txt, 955, 500); }, 1920, 1080, 15).map(([x, y]) => { const a = r() * 6.28, d = 500 + r() * 900; return [x, y, x + Math.cos(a) * d, y + Math.sin(a) * d * .7, r() * .25, ['#ffb547', '#2f6bff', '#ef4a3c'][Math.floor(r() * 3)], Math.cos(a), Math.sin(a), 200 + r() * 700]; }); };
-      seekers.push((t) => { if (t < from || t > st + dur + .1) return; if (!D) init(); g.clearRect(0, 0, 1920, 1080); const o = P(t, hit, hit + .8); if (o >= 1) return;
+      const fs = parseFloat(getComputedStyle(w).fontSize), cy = w.offsetTop + w.offsetHeight / 2 + 10 * fs / 380;
+      const init = () => { D = dots((c) => { c.font = `700 ${fs}px "Instrument Sans"`; c.letterSpacing = `${-fs * .03}px`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffb547'; c.fillText(txt, W / 2 - 5, cy); }, W, H, Math.max(8, Math.round(15 * fs / 380))).map(([x, y]) => { const a = r() * 6.28, d = 500 + r() * 900; return [x, y, x + Math.cos(a) * d, y + Math.sin(a) * d * .7, r() * .25, ['#ffb547', '#2f6bff', '#ef4a3c'][Math.floor(r() * 3)], Math.cos(a), Math.sin(a), 200 + r() * 700]; }); };
+      seekers.push((t) => { if (t < from || t > st + dur + .1) return; if (!D) init(); g.clearRect(0, 0, W, H); const o = P(t, hit, hit + .8); if (o >= 1) return;
         for (const d of D) { const k = io(P(t, from + d[4], hit)), e = out(o); g.globalAlpha = Math.min(1, P(t, from, from + .3)) * (1 - o); g.fillStyle = k > .7 ? '#ffb547' : d[5]; g.fillRect(d[2] + (d[0] - d[2]) * k + d[6] * d[8] * e, d[3] + (d[1] - d[3]) * k + d[7] * d[8] * e, 11, 11); } g.globalAlpha = 1; });
       tl.fromTo(w, { opacity: 0, scale: 2.6 }, { opacity: 1, scale: 1, duration: .16, ease: 'power3.in' }, hit - .16); shake(tl, one(el, '.xv'), hit, 9);
       tl.fromTo(one(el, '.x-kick'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .3 }, st + .2);
@@ -53,20 +57,20 @@
         tl.fromTo(r, { backgroundColor: '#2f6bff00' }, { backgroundColor: '#2f6bff33', duration: .2, repeat: 1, yoyo: true, repeatDelay: L }, q[i] - .1); });
     },
     flow(tl, el, st, dur, q) {
-      const N = all(el, '.x-node'), pl = one(el, '.x-pulse'), ln = one(el, '.x-line i');
+      const N = all(el, '.x-node'), pl = one(el, '.x-pulse'), ln = one(el, '.x-line i'), e = N.length - 1, ax = TALL ? 'y' : 'x', sc = TALL ? 'scaleY' : 'scaleX', d = (TALL ? 900 : 1340) / e;
       N.forEach((n, i) => { tl.fromTo(n, { opacity: 0, y: 50 }, { opacity: .5, y: 0, duration: .4, ease: 'power3.out' }, st + .15 + i * .08);
-        const c = one(n, '.x-ic'); tl.to(n, { opacity: 1, duration: .15 }, q[i]).to(c, { backgroundColor: i === 3 ? '#0f4a37' : '#1c3a80', borderColor: i === 3 ? '#33d49a' : '#5b8cff', color: '#ffffff', duration: .2 }, q[i]).fromTo(c, { scale: 1 }, { scale: 1.16, duration: .16, repeat: 1, yoyo: true, ease: 'power2.out' }, q[i]);
-        if (i) { const L = Math.min(.5, q[i] - q[i - 1]); tl.fromTo(pl, { x: 446.7 * (i - 1) }, { x: 446.7 * i, duration: L, ease: 'power2.inOut', immediateRender: false }, q[i] - L); tl.fromTo(ln, { scaleX: (i - 1) / 3 }, { scaleX: i / 3, duration: L, ease: 'power2.inOut', immediateRender: i === 1 }, q[i] - L); } });
-      tl.fromTo(pl, { scale: 0 }, { scale: 1, duration: .25 }, q[0] - .1); tl.to(pl, { scale: 0, duration: .3 }, q[3] + .1);
+        const c = one(n, '.x-ic'); tl.to(n, { opacity: 1, duration: .15 }, q[i]).to(c, { backgroundColor: i === e ? '#0f4a37' : '#1c3a80', borderColor: i === e ? '#33d49a' : '#5b8cff', color: '#ffffff', duration: .2 }, q[i]).fromTo(c, { scale: 1 }, { scale: 1.16, duration: .16, repeat: 1, yoyo: true, ease: 'power2.out' }, q[i]);
+        if (i) { const L = Math.min(.5, q[i] - q[i - 1]); tl.fromTo(pl, { [ax]: d * (i - 1) }, { [ax]: d * i, duration: L, ease: 'power2.inOut', immediateRender: false }, q[i] - L); tl.fromTo(ln, { [sc]: (i - 1) / e }, { [sc]: i / e, duration: L, ease: 'power2.inOut', immediateRender: i === 1 }, q[i] - L); } });
+      tl.fromTo(pl, { scale: 0 }, { scale: 1, duration: .25 }, q[0] - .1); tl.to(pl, { scale: 0, duration: .3 }, q[e] + .1);
     },
     cards(tl, el, st, dur, q) {
       all(el, '.x-hole').forEach((c, i) => tl.fromTo(c, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .3 }, st + .3 + i * .1).to(c, { opacity: 0, duration: .15 }, q[i]));
-      all(el, '.x-card').forEach((c, i) => { const s = (i - 1.5) * 3; tl.fromTo(c, { x: 760 - 440 * i, y: 900, rotationZ: 40 - i * 20, rotationY: 170, opacity: 0 }, { x: 0, y: Math.abs(i - 1.5) * 12, rotationZ: s, rotationY: 0, opacity: 1, duration: .55, ease: 'power3.out' }, q[i] - .28);
-        tl.to(c, { y: '-=14', duration: .22, yoyo: true, repeat: 1, ease: 'sine.inOut' }, Math.min(st + dur - 1, q[3] + 1) + i * .08); });
+      all(el, '.x-card').forEach((c, i) => { const m = (q.length - 1) / 2, s = TALL ? (i % 2 ? 2 : -2) : (i - m) * 3; tl.fromTo(c, { x: W / 2 - 100 - c.offsetLeft, y: 900, rotationZ: 40 - i * 20, rotationY: 170, opacity: 0 }, { x: 0, y: TALL ? 0 : Math.abs(i - m) * 12, rotationZ: s, rotationY: 0, opacity: 1, duration: .55, ease: 'power3.out' }, q[i] - .28);
+        tl.to(c, { y: '-=14', duration: .22, yoyo: true, repeat: 1, ease: 'sine.inOut' }, Math.min(st + dur - 1, q[q.length - 1] + 1) + i * .08); });
     },
     count(tl, el, st, dur, q) {
       const L = 1.3; tl.fromTo(one(el, '.x-num'), { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .4, ease: 'power3.out' }, st + .2);
-      all(el, '.x-reel').forEach((r, i) => { const n = 30 + +r.dataset.n - (2 - i) * 10; tl.fromTo(r.firstChild, { y: 0 }, { y: -330 * (+r.dataset.n + 10 * (i + 1) > 30 + +r.dataset.n ? 30 + +r.dataset.n : +r.dataset.n + 10 * (i + 1)), duration: L, ease: 'power2.out' }, q[0]); });
+      const fs = parseFloat(getComputedStyle(one(el, '.x-num')).fontSize); all(el, '.x-reel').forEach((r, i) => tl.fromTo(r.firstChild, { y: 0 }, { y: -fs * (+r.dataset.n + 10 * Math.min(3, i + 1)), duration: L, ease: 'power2.out' }, q[0]));
       tl.fromTo(one(el, '.x-num em'), { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .25 }, q[0] + L); tl.fromTo(one(el, '.x-num'), { filter: 'brightness(1)' }, { filter: 'brightness(1.7)', duration: .1, yoyo: true, repeat: 1, immediateRender: false }, q[0] + L);
       tl.fromTo(one(el, '.x-lab'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .4 }, q[0] - .6); tl.fromTo(one(el, '.x-note'), { opacity: 0 }, { opacity: 1, duration: .4 }, st + .6);
     },
@@ -84,9 +88,9 @@
     },
     receipt(tl, el, st, dur, q) {
       const r = one(el, ".x-rec"); tl.fromTo(one(el, '.x-slot'), { opacity: 0, scaleX: .3 }, { opacity: 1, scaleX: 1, duration: .4 }, st + .1);
-      tl.fromTo(r, { y: 570 }, { y: 432, duration: .5, ease: 'steps(5)' }, st + .5);
-      const R = all(el, '.x-rr'); R.forEach((x, i) => { type(tl, all(x, '.q'), q[i] - .15, .55); tl.to(r, { y: [340, 248, 156][i], duration: .3, ease: 'steps(5)' }, q[i] - .3); });
-      tl.to(r, { y: 6, duration: .5, ease: 'steps(6)' }, q[2] + .8); tl.to(r, { y: -14, rotation: 1.5, duration: .25, ease: 'power2.out' }, st + dur - 1);
+      tl.fromTo(r, { y: 570 }, { y: 156 + 92 * all(el, '.x-rr').length, duration: .5, ease: 'steps(5)' }, st + .5);
+      const R = all(el, '.x-rr'); R.forEach((x, i) => { type(tl, all(x, '.q'), q[i] - .15, .55); tl.to(r, { y: 156 + 92 * (R.length - 1 - i), duration: .3, ease: 'steps(5)' }, q[i] - .3); });
+      tl.to(r, { y: 6, duration: .5, ease: 'steps(6)' }, q[q.length - 1] + .8); tl.to(r, { y: -14, rotation: 1.5, duration: .25, ease: 'power2.out' }, st + dur - 1);
     },
     alerts(tl, el, st, dur, q) { all(el, '.x-al').forEach((a, i) => { tl.fromTo(a, { opacity: 0, scale: 1.5, y: -120 }, { opacity: 1, scale: 1, y: 0, duration: .22, ease: 'power3.in' }, q[i] - .12); shake(tl, a, q[i] + .1, 10); }); },
     doors(tl, el, st, dur, q) { all(el, '.x-door').forEach((d, i) => { tl.fromTo(d, { opacity: 0, rotationY: i ? 95 : -95 }, { opacity: 1, rotationY: 0, duration: .65, ease: 'power3.out' }, q[i] - .15); }); tl.to(one(el, '.yes'), { opacity: .4, duration: .4 }, q[1]).to(one(el, '.yes'), { opacity: 1, duration: .4 }, st + dur - 1.2); },
@@ -94,6 +98,12 @@
       const s = one(el, '.x-stamp'), p = one(el, '.x-paper'), at = q[0] + .12; tl.fromTo(p, { opacity: 0, y: 500, rotationZ: 5 }, { opacity: 1, y: 0, rotationZ: 0, duration: .55, ease: 'power3.out' }, st + .05);
       tl.fromTo(s, { opacity: 0, scale: 2.8, rotationZ: -14 }, { opacity: .92, scale: 1, rotationZ: -4, duration: .18, ease: 'power3.in' }, at - .18); tl.fromTo(p, { scale: 1 }, { scale: .97, duration: .06, yoyo: true, repeat: 1, immediateRender: false }, at);
       tl.fromTo(one(el, '.x-note'), { opacity: 0 }, { opacity: 1, duration: .4 }, q[1] || at + 1);
+    },
+    write(tl, el, st, dur, q) {
+      const w = all(el, '.wd'), g = Math.min(.3, dur * .45 / w.length), u = one(el, '.x-mk u');
+      w.forEach((x, i) => tl.fromTo(x, { opacity: 0, y: 46, rotationX: -50 }, { opacity: 1, y: 0, rotationX: 0, duration: .4, ease: 'power3.out' }, st + .25 + i * g));
+      tl.fromTo(u, { scaleX: 0 }, { scaleX: 1, duration: .35, ease: 'power2.inOut' }, st + .3 + g * w.length + .1);
+      tl.fromTo(one(el, '.x-write'), { scale: 1 }, { scale: 1.04, duration: dur, ease: 'none' }, st);
     },
   };
 
@@ -111,10 +121,10 @@
   };
   // outro: coloured squares gather into the logo before the lockup
   window.outro3 = function (tl, st) {
-    const box = document.getElementById('outro'), cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; cv.style.cssText = 'position:absolute;inset:0;z-index:2'; box.appendChild(cv);
+    const box = document.getElementById('outro'), cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.cssText = 'position:absolute;inset:0;z-index:2'; box.appendChild(cv);
     const g = cv.getContext('2d'), logo = one(box, '.logo'), r = rand(91); let D = null, img = new Image(); img.src = 'assets/logo.png';
     window.__hf.buildReady.outro3 = img.decode().then(() => document.fonts.ready).then(() => { const a = logo.getBoundingClientRect(); const cy = logo.offsetTop + 130 + (logo.offsetParent === box ? 0 : logo.offsetParent.offsetTop);
-      D = dots((c) => c.drawImage(img, 0, 0, 260, 260), 260, 260, 7).map(([x, y, c]) => { const a = r() * 6.28, d = 500 + r() * 900; return [830 + x, cy - 130 + y, c, 960 + Math.cos(a) * d, 540 + Math.sin(a) * d * .7, r() * .25]; }); });
-    seekers.push((t) => { if (!D || t < st - .1) return; g.clearRect(0, 0, 1920, 1080); if (t > st + 1.25) return; g.globalAlpha = P(t, st, st + .25) * (1 - P(t, st + 1, st + 1.2)); for (const d of D) { const k = io(P(t, st + d[5], st + 1)); g.fillStyle = d[2]; g.fillRect(d[3] + (d[0] - d[3]) * k, d[4] + (d[1] - d[4]) * k, 7.4, 7.4); } });
+      D = dots((c) => c.drawImage(img, 0, 0, 260, 260), 260, 260, 7).map(([x, y, c]) => { const a = r() * 6.28, d = 500 + r() * 900; return [W / 2 - 130 + x, cy - 130 + y, c, W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d * .7, r() * .25]; }); });
+    seekers.push((t) => { if (!D || t < st - .1) return; g.clearRect(0, 0, W, H); if (t > st + 1.25) return; g.globalAlpha = P(t, st, st + .25) * (1 - P(t, st + 1, st + 1.2)); for (const d of D) { const k = io(P(t, st + d[5], st + 1)); g.fillStyle = d[2]; g.fillRect(d[3] + (d[0] - d[3]) * k, d[4] + (d[1] - d[4]) * k, 7.4, 7.4); } });
   };
 })();

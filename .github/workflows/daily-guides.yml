@@ -47,7 +47,8 @@ jobs:
       matrix:
         slot: [0, 1]
     env:
-      RB_STYLE: v2   # new motion style (same as Tech4U); set to "" for the old look
+      RB_STYLE: v3   # mixed styles: another picture and sound for each scene (style3.py); v2 brings the previous style back
+      SFX_VOLUME: '1'   # v3 effects are already balanced against the voice; remove this line together with v3
     defaults:
       run:
         working-directory: tools/daily-guides

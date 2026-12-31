@@ -11,7 +11,7 @@ OUTRO=7.0
 CHAPTERS=['The problem','Diagnosis','The fix','Check it worked']
 V2=os.getenv('RB_STYLE')=='v2'   # new motion style (cold open, write-on, chapter transitions, spotlight, tip, sound effects), same as Tech4U
 if V2:import style2 as S2
-V3=os.getenv('RB_STYLE')=='v3'   # mixed styles: a different picture, movement and sound for each scene (style3.py), landscape only
+V3=os.getenv('RB_STYLE')=='v3'   # mixed styles: a different picture, movement and sound for each scene (style3.py)
 if V3:import style3 as S3
 AV=os.getenv('RB_AVATAR','') if V3 else ''   # on-screen presenter: cartoon or human (presenter.py)
 if AV:import presenter as PR
@@ -120,7 +120,7 @@ def build(src,portrait=False,pick=None,out=None):
  CH=d.get('chapters') or CHAPTERS
  t=S2.COLD if V2 else 0.0;timing=[];gaps=[]
  for i,s in enumerate(sc):
-  if V3 and i and chap_of(i)!=chap_of(i-1) and chap_of(i) in CH and i>1:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S3.GAP
+  if V3 and not portrait and i and chap_of(i)!=chap_of(i-1) and chap_of(i) in CH and i>1:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S3.GAP
   if V2 and not portrait and i>=2 and chap_of(i)!=chap_of(i-1) and chap_of(i-1) in CH and chap_of(i) in CH:gaps.append((t,chap_of(i-1),chap_of(i)));t+=S2.CHAPTER
   L=wav_len(src.with_name(f'{src.stem}.{idx[i]:02}.wav'))
   dur=LEAD+L+TAIL+(0.6 if i==0 else 0)
@@ -167,9 +167,9 @@ def build(src,portrait=False,pick=None,out=None):
    b,j,f=S3.chapter(g,gs,CH.index(nx)+1,nx);body.append(b);js+=j;fx+=f
  for i,s in enumerate(sc):
   if V3 and s.get('kind') in S3.KINDS:
-   st,dur,L=timing[i];k=s['kind'];wt=S3.words_timed(s['line'],said[i],src.with_name(f'{src.stem}.{idx[i]:02}.wav'));q=S3.cue_times(wt,s.get('cues'))
-   head='' if k=='burst' else f'<div class="chap a">{esc(chap_of(i))}</div><h1 class="title a">{esc(s["title"])}</h1>'
-   body.append(f'<section id="s{i}" class="clip scene x x-k-{k}" data-start="{st:.3f}" data-duration="{dur:.3f}" data-track-index="1"><div class="xv">{S3.picture(s)}</div>{head}</section>')
+   st,dur,L=timing[i];k=s['kind'];wt=S3.words_timed(s['line'],said[i],src.with_name(f'{src.stem}.{idx[i]:02}.wav'));q=S3.settle(S3.cue_times(wt,s.get('cues') or S3.auto_cues(s)),k,st,dur)
+   head='' if k=='burst' else f'<div class="chap a">{esc(chap_of(i))}</div>'+('' if k=='write' and s['title'].lower()==s['phrase'].lower() else f'<h1 class="title a">{esc(s["title"])}</h1>')
+   body.append(f'<section id="s{i}" class="clip scene x x-k-{k}" data-start="{st:.3f}" data-duration="{dur:.3f}" data-track-index="1"><div class="xv">{S3.picture(s,portrait)}</div>{head}</section>')
    js.append(f'scene3("#s{i}","{k}",{st:.3f},{dur:.3f},{json.dumps(q)});');fx+=S3.sounds(s,st,dur,q);captions(wt);continue
   st,dur,L=timing[i];kind=s.get('kind') if s.get('kind') in KINDS else 'point'
   chap=chap_of(i)  # a scenes file may name its own chapter labels
@@ -205,7 +205,7 @@ def build(src,portrait=False,pick=None,out=None):
 def cover(src,portrait=False):
  """A one-second composition used as the thumbnail."""
  d=json.loads(Path(src).read_text());W,H=(1080,1920) if portrait else (1920,1080)
- hook=next((s.get('big') for s in d['scenes'] if s.get('kind')=='hook' and s.get('big')),'')
+ hook=next((s.get('big') for s in d['scenes'] if s.get('kind') in ('hook','burst') and s.get('big')),'')
  body=(f'<section id="cv" class="clip scene cover" data-start="0" data-duration="1" data-track-index="1">'
   f'<div class="cv-tag">{esc(d.get("strap","The 5-minute guide")).upper()}</div><div class="cv-title">{esc(d["topic"])}</div>'
   f'<div class="cv-sub">{esc(hook)}</div><img class="cv-logo" src="assets/logo.png"></section>')
