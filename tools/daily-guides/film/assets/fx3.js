@@ -97,7 +97,7 @@
     stamp(tl, el, st, dur, q) {
       const s = one(el, '.x-stamp'), p = one(el, '.x-paper'), at = q[0] + .12; tl.fromTo(p, { opacity: 0, y: 500, rotationZ: 5 }, { opacity: 1, y: 0, rotationZ: 0, duration: .55, ease: 'power3.out' }, st + .05);
       tl.fromTo(s, { opacity: 0, scale: 2.8, rotationZ: -14 }, { opacity: .92, scale: 1, rotationZ: -4, duration: .18, ease: 'power3.in' }, at - .18); tl.fromTo(p, { scale: 1 }, { scale: .97, duration: .06, yoyo: true, repeat: 1, immediateRender: false }, at);
-      tl.fromTo(one(el, '.x-note'), { opacity: 0 }, { opacity: 1, duration: .4 }, q[1] || at + 1);
+      tl.fromTo(one(el, '.x-note'), { opacity: 0 }, { opacity: 1, duration: .4 }, Math.min(st + .8, at + .6));
     },
     write(tl, el, st, dur, q) {
       const w = all(el, '.wd'), g = Math.min(.3, dur * .45 / w.length), u = one(el, '.x-mk u');
