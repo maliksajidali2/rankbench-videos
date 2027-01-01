@@ -159,7 +159,7 @@ def build(src,portrait=False,pick=None,out=None):
    srt.append(f'{len(srt)+1}\n{stamp(cs)} --> {stamp(ce)}\n{" ".join(w for w,_,_ in c)}\n\n')
    cid=f'c{len(srt)}'
    spans=''.join(f'<span class="w" id="{cid}w{j}">{esc(w)}</span> ' for j,(w,_,_) in enumerate(c))
-   body.append(f'<div id="{cid}" class="clip cap%s" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>'%(PR.cap(cs) if AV else ''))
+   body.append(f'<div id="{cid}" class="clip cap{PR.cap(cs) if AV else str()}" data-start="{cs:.3f}" data-duration="{ce-cs:.3f}" data-track-index="2">{spans}</div>')
    js.append(f'tl.fromTo("#{cid}",{{opacity:0,y:14}},{{opacity:1,y:0,duration:.18}},{cs:.3f});')
    for j,(w,wt0,wd) in enumerate(c):js.append(f'tl.to("#{cid}w{j}",{{color:"#ffffff",duration:.08}},{wt0:.3f});')
  if V3:
